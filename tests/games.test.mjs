@@ -127,6 +127,19 @@ try {
   assert.ok((await page.locator(".system-option").count()) >= 4);
   assert.equal(await page.locator('[data-option="restart"]').count(), 1);
   assert.equal(await page.locator('[data-option="exit"]').count(), 1);
+  await page.locator('[data-option="settings"]').click();
+  assert.equal(
+    await page.locator('[data-option="back"] strong').textContent(),
+    "返回游戏菜单",
+    "submenu back action must not be confused with returning to the game house"
+  );
+  assert.equal(
+    await page.locator('[data-option="exit"]').count(),
+    1,
+    "settings must expose a direct return-to-game-house action"
+  );
+  await page.locator('[data-option="back"]').click();
+  await page.waitForFunction(() => window.__mikuoSystemMenu.getState().view === "main");
   await pressPadButton(1, 220);
   await page.waitForFunction(() => window.__mikuoSystemMenu.getState().open === false);
   await page.waitForFunction(() => window.__towerGame.getState().state === "playing");

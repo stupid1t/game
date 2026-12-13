@@ -32,6 +32,8 @@ const gameId = location.pathname.includes("pulse-maze")
     ? "foxlight"
     : "tower";
 
+const gameHouseUrl = new URL(import.meta.env.BASE_URL, window.location.origin).href;
+
 const root = document.createElement("div");
 root.id = "mikuoSystemMenu";
 root.innerHTML = `
@@ -80,14 +82,18 @@ if (nav && !nav.querySelector(".system-menu-trigger")) {
 
 function getOptions() {
   if (currentView === "guide") {
-    return [{ id: "back", mark: "↩", label: "返回主菜单", hint: "回到游戏菜单", key: "A" }];
+    return [
+      { id: "back", mark: "↩", label: "返回游戏菜单", hint: "回到上一层菜单", key: "A" },
+      { id: "exit", mark: "←", label: "返回游戏屋", hint: "退出当前游戏，重新选择", key: "A" }
+    ];
   }
   if (currentView === "settings") {
     return [
       { id: "sound", mark: "♫", label: "切换声音", hint: "语音、音乐和提示音", key: "A" },
       { id: "vibration", mark: "≈", label: "震动测试", hint: "确认手柄震动是否可用", key: "A" },
       { id: "fullscreen", mark: "⛶", label: "切换全屏", hint: "全屏与窗口模式", key: "A" },
-      { id: "back", mark: "↩", label: "返回主菜单", hint: "回到游戏菜单", key: "A" }
+      { id: "back", mark: "↩", label: "返回游戏菜单", hint: "回到上一层菜单", key: "A" },
+      { id: "exit", mark: "←", label: "返回游戏屋", hint: "退出当前游戏，重新选择", key: "A" }
     ];
   }
   return [
@@ -190,7 +196,7 @@ function chooseOption(index) {
   }
   if (option.id === "exit") {
     closeMenu(false);
-    window.location.assign("/");
+    window.location.assign(gameHouseUrl);
   }
 }
 
