@@ -1,0 +1,25 @@
+{
+  "name": "mikuo-game-house",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A shared Node + Vite game house for children, with Xbox controller support.",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "start": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node tests/games.test.mjs",
+    "test:foxlight": "node tests/foxlight.test.mjs",
+    "generate:voice": "node tools/generate-voice-pack.mjs",
+    "generate:music": "node tools/generate-music.mjs"
+  },
+  "devDependencies": {
+    "@andresaya/edge-tts": "^1.9.1",
+    "playwright": "^1.66.0",
+    "vite": "^8.4.2"
+  }
+}

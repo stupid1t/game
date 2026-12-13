@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="稳稳盖高楼：用 Xbox 手柄移动随机大小的房子，让重心保持平衡。" />
+    <title>稳稳盖高楼 · Mikuo 游戏屋</title>
+    <link rel="stylesheet" href="/src/shared/system-menu.css" />
+    <link rel="stylesheet" href="/src/games/tower/style.css" />
+    <link rel="stylesheet" href="/src/shared/immersive.css" />
+    
+  </head>
+  <body>
+    <main class="game-page">
+      <nav class="game-page-nav">
+        <a href="/">← 返回游戏屋</a>
+        <span>MIKUO GAME HOUSE</span>
+      </nav>
+<div id="sturdy-tower-game">
+  
+
+  <div class="game-shell">
+    <div class="stage" id="stage">
+      <canvas id="gameCanvas" role="application" aria-label="盖楼游戏。移动每一座房子，让重心落在塔顶，按 A 键放下。" aria-describedby="gameControlHelp"></canvas>
+      <div class="score-badge" aria-live="polite">
+        <span class="score-icon" aria-hidden="true">盖</span>
+        <span class="score-copy">
+          <span class="score-number" id="floorCount">0</span><span class="score-unit">层</span>
+          <span class="score-best" id="bestFloor">最高 0 层</span>
+        </span>
+      </div>
+      <div class="prompt-pill" id="statusText" aria-live="polite">对准塔顶，稳稳放下</div>
+      <div class="top-tools">
+        <span class="pad-status" id="padStatus"><span class="pad-dot" aria-hidden="true"></span><span id="padStatusText">按一下手柄连接</span></span>
+        <button class="sound-button" id="soundButton" type="button" aria-pressed="true">声音：开</button>
+      </div>
+      <div class="balance-panel" aria-hidden="true">
+        <div class="balance-title"><span>重心平衡</span><span id="balanceLabel">很稳</span></div>
+        <div class="balance-meter"><span class="balance-center"></span><span class="balance-needle" id="balanceNeedle"></span></div>
+      </div>
+      <div class="place-hint"><span class="button-glyph" aria-hidden="true">A</span><span>放下房子</span></div>
+
+      <div class="overlay" id="startOverlay">
+        <div class="overlay-card">
+          <div class="mini-tower" aria-hidden="true"><span></span><span></span><span></span></div>
+          <h1>稳稳盖高楼</h1>
+          <p>移动每一座小房子，让重心留在塔顶上。盖得越高，天空也会越漂亮！</p>
+          <button class="start-button" id="startButton" type="button">开始盖楼</button>
+          <div class="overlay-note"><span class="button-glyph" aria-hidden="true">A</span><span>手柄按 A，键盘按空格</span></div>
+          <div class="record-line" id="startBest">最高纪录：0 层</div>
+        </div>
+      </div>
+      <div class="overlay" id="pauseOverlay" hidden>
+        <div class="overlay-card">
+          <h2>休息一下</h2><p>高楼已经停稳了。</p>
+          <button class="start-button" id="resumeButton" type="button">继续盖楼</button>
+          <div class="overlay-note">按手柄 Menu 或键盘 P 继续</div>
+        </div>
+      </div>
+      <div class="overlay" id="overOverlay" hidden>
+        <div class="overlay-card">
+          <div class="mini-tower" aria-hidden="true"><span></span><span></span><span></span></div>
+          <h2>高楼歪倒啦！</h2><p>没关系，重心往里挪一点就稳了。</p>
+          <div class="record-line" id="overScore">这次盖了 0 层</div>
+          <button class="start-button" id="restartButton" type="button">再来一次</button>
+          <div class="overlay-note">按手柄 A，或键盘 R</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-strip" id="gameControlHelp">
+      <span class="control-item"><span class="key">左摇杆</span>移动房子</span>
+      <span class="control-item"><span class="key">A / RT</span>放下</span>
+      <span class="control-item"><span class="key">B</span>收回一层</span>
+      <span class="control-item"><span class="key">X</span>重心线</span>
+      <span class="control-item"><span class="key">Y</span>听提示</span>
+      <span class="control-item"><span class="key">LB / LT</span>慢慢微调</span>
+      <span class="control-item"><span class="key">RB / R3</span>回到中间</span>
+      <span class="control-item"><span class="key">Menu</span>暂停</span>
+      <span class="control-item"><span class="key">View</span>重来</span>
+    </div>
+    <p class="sr-only" id="screenReaderStatus" aria-live="polite"></p>
+  </div>
+
+  <script type="module" src="/src/shared/immersive.js"></script>
+    <script type="module" src="/src/shared/system-menu.js"></script>
+    <script type="module" src="/src/games/tower/main.js"></script>
+</div>
+
+    </main>
+  </body>
+</html>
+
+
+
+
+
+

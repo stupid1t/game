@@ -1,0 +1,1195 @@
+#pulseMazeGame {
+  --paper: #fff7e6;
+  --paper-strong: #fffdf7;
+  --ink: #173c34;
+  --ink-soft: #607b6d;
+  --forest: #102d2a;
+  --forest-soft: #173c36;
+  --moss: #527b68;
+  --moss-bright: #81a97b;
+  --cream: #ffe6a0;
+  --gold: #ffd76d;
+  --mint: #7be2c2;
+  --coral: #ee6a5b;
+  --coral-deep: #a7433c;
+  --line: rgba(27, 70, 57, 0.14);
+  position: relative;
+  width: 100%;
+  color: var(--ink);
+  font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+}
+
+#pulseMazeGame * {
+  box-sizing: border-box;
+}
+
+#pulseMazeGame .maze-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 auto 10px;
+  padding: 0 3px;
+}
+
+#pulseMazeGame .maze-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#pulseMazeGame .maze-brand > span:last-child {
+  display: grid;
+  gap: 2px;
+}
+
+#pulseMazeGame .maze-brand strong {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+#pulseMazeGame .maze-brand small {
+  color: var(--ink-soft);
+  font-size: 9px;
+  letter-spacing: 0.13em;
+}
+
+#pulseMazeGame .brand-bud {
+  position: relative;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 13px;
+  background: linear-gradient(145deg, #1a473e, #2f6e58);
+  box-shadow: 0 7px 16px rgba(35, 74, 59, 0.19);
+}
+
+#pulseMazeGame .brand-bud:before {
+  width: 15px;
+  height: 18px;
+  border-radius: 50% 50% 45% 45%;
+  background: var(--cream);
+  box-shadow: 0 0 0 5px rgba(255, 230, 160, 0.14);
+  content: "";
+}
+
+#pulseMazeGame .brand-bud:after,
+#pulseMazeGame .brand-bud i {
+  position: absolute;
+  width: 9px;
+  height: 6px;
+  background: var(--mint);
+  content: "";
+}
+
+#pulseMazeGame .brand-bud:after {
+  top: 8px;
+  left: 10px;
+  border-radius: 9px 1px 9px 1px;
+  transform: rotate(27deg);
+}
+
+#pulseMazeGame .brand-bud i {
+  top: 8px;
+  right: 10px;
+  border-radius: 1px 9px 1px 9px;
+  transform: rotate(-27deg);
+}
+
+#pulseMazeGame .topbar-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#pulseMazeGame .pad-state,
+#pulseMazeGame .sound-button,
+#pulseMazeGame .fullscreen-button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  color: var(--ink-soft);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 253, 247, 0.76);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  backdrop-filter: blur(10px);
+}
+
+#pulseMazeGame .sound-button,
+#pulseMazeGame .fullscreen-button {
+  color: var(--ink);
+  cursor: pointer;
+}
+
+#pulseMazeGame .sound-button:hover,
+#pulseMazeGame .fullscreen-button:hover {
+  background: var(--paper-strong);
+}
+
+#pulseMazeGame .pad-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #8a9c91;
+  box-shadow: 0 0 0 4px rgba(95, 118, 104, 0.1);
+}
+
+#pulseMazeGame .pad-state.is-connected {
+  color: #26775c;
+}
+
+#pulseMazeGame .pad-state.is-connected .pad-dot {
+  background: var(--mint);
+  box-shadow: 0 0 0 4px rgba(123, 226, 194, 0.17);
+}
+
+#pulseMazeGame .maze-stage {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  aspect-ratio: 960 / 620;
+  min-height: 360px;
+  isolation: isolate;
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-radius: 30px;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(255, 230, 160, 0.12), transparent 34%),
+    linear-gradient(145deg, #173f37, #0f2b28);
+  box-shadow:
+    0 24px 58px rgba(28, 67, 51, 0.22),
+    inset 0 0 0 8px rgba(255, 255, 255, 0.025);
+}
+
+#pulseMazeGame .maze-stage:after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 76px rgba(2, 23, 19, 0.34);
+  content: "";
+  pointer-events: none;
+}
+
+#pulseMazeGame canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  touch-action: none;
+}
+
+#pulseMazeGame .maze-hud {
+  position: absolute;
+  z-index: 3;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  pointer-events: none;
+}
+
+#pulseMazeGame .hud-card,
+#pulseMazeGame .goal-card,
+#pulseMazeGame .maze-type-card {
+  min-height: 56px;
+  padding: 8px 12px;
+  color: var(--ink);
+  border: 1px solid rgba(255, 255, 255, 0.56);
+  border-radius: 17px;
+  background: color-mix(in srgb, var(--paper) 91%, transparent);
+  box-shadow: 0 8px 24px rgba(2, 28, 23, 0.19);
+  backdrop-filter: blur(12px);
+}
+
+#pulseMazeGame .hud-card {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-content: center;
+  gap: 0 5px;
+  min-width: 106px;
+}
+
+#pulseMazeGame .hud-label {
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+#pulseMazeGame .score-number {
+  font-size: 25px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+#pulseMazeGame .stage-line {
+  grid-column: 1 / -1;
+  margin-top: 3px;
+  color: var(--ink-soft);
+  font-size: 9px;
+}
+
+#pulseMazeGame .stage-line b {
+  color: var(--ink);
+}
+
+#pulseMazeGame .goal-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#pulseMazeGame .goal-card > div {
+  display: grid;
+  gap: 3px;
+}
+
+#pulseMazeGame .goal-card strong {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+#pulseMazeGame .seed-dots {
+  display: flex;
+  gap: 5px;
+}
+
+#pulseMazeGame .seed-dots i {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid rgba(255, 215, 109, 0.3);
+  border-radius: 50%;
+  background: rgba(26, 59, 51, 0.16);
+  transition:
+    background 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
+}
+
+#pulseMazeGame .seed-dots i.is-lit {
+  background: var(--gold);
+  box-shadow: 0 0 10px rgba(255, 215, 109, 0.72);
+  transform: scale(1.12);
+}
+
+#pulseMazeGame .goal-card.is-complete {
+  border-color: rgba(123, 226, 194, 0.52);
+  box-shadow:
+    0 8px 24px rgba(2, 28, 23, 0.19),
+    0 0 20px rgba(123, 226, 194, 0.2);
+}
+
+#pulseMazeGame .goal-card.is-pure .seed-dots {
+  display: none;
+}
+
+#pulseMazeGame .maze-type-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+#pulseMazeGame .maze-type-card > span:last-child {
+  display: grid;
+  min-width: 56px;
+  gap: 3px;
+}
+
+#pulseMazeGame .maze-type-card small {
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+#pulseMazeGame .maze-type-card strong {
+  font-size: 12px;
+}
+
+#pulseMazeGame .maze-type-mark {
+  position: relative;
+  display: grid;
+  width: 31px;
+  height: 31px;
+  place-items: center;
+  border: 2px solid rgba(23, 60, 52, 0.16);
+  border-radius: 10px;
+}
+
+#pulseMazeGame .maze-type-mark i {
+  display: block;
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--ink-soft);
+}
+
+#pulseMazeGame .maze-type-card[data-type="grid"] .maze-type-mark i {
+  background:
+    linear-gradient(90deg, transparent 44%, rgba(23, 60, 52, 0.3) 44% 56%, transparent 56%),
+    linear-gradient(transparent 44%, rgba(23, 60, 52, 0.3) 44% 56%, transparent 56%);
+  border-radius: 2px;
+}
+
+#pulseMazeGame .maze-type-card[data-type="braid"] .maze-type-mark i {
+  width: 18px;
+  height: 15px;
+  border-width: 0;
+  border-top: 3px solid var(--ink-soft);
+  border-right: 3px solid var(--ink-soft);
+  border-radius: 0 9px 0 0;
+  transform: rotate(-12deg);
+}
+
+#pulseMazeGame .maze-type-card[data-type="rings"] .maze-type-mark {
+  border-radius: 50%;
+}
+
+#pulseMazeGame .maze-type-card[data-type="rings"] .maze-type-mark i {
+  width: 17px;
+  height: 17px;
+  border: 2px solid var(--mint);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 3px var(--paper);
+}
+
+#pulseMazeGame .maze-type-card.is-paused {
+  filter: saturate(0.7);
+}
+
+#pulseMazeGame .pause-button {
+  position: absolute;
+  z-index: 4;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  color: var(--ink);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--paper) 89%, transparent);
+  box-shadow: 0 8px 22px rgba(2, 28, 23, 0.18);
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+}
+
+#pulseMazeGame .pause-button:hover {
+  background: var(--paper-strong);
+}
+
+#pulseMazeGame .maze-toast {
+  position: absolute;
+  z-index: 4;
+  bottom: 23px;
+  left: 50%;
+  min-width: 158px;
+  padding: 9px 15px;
+  color: var(--paper-strong);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(10, 42, 35, 0.78);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
+  backdrop-filter: blur(10px);
+}
+
+#pulseMazeGame .maze-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+#pulseMazeGame .maze-overlay {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  display: grid;
+  padding: 22px;
+  place-items: center;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 230, 160, 0.1), transparent 38%),
+    rgba(6, 27, 23, 0.52);
+  backdrop-filter: blur(5px);
+}
+
+#pulseMazeGame .maze-overlay[hidden] {
+  display: none;
+}
+
+#pulseMazeGame .overlay-card {
+  width: min(550px, 94%);
+  padding: clamp(24px, 4vw, 40px);
+  color: var(--ink);
+  border: 1px solid rgba(255, 255, 255, 0.74);
+  border-radius: 29px;
+  background:
+    radial-gradient(circle at 80% 0, rgba(255, 215, 109, 0.2), transparent 34%),
+    color-mix(in srgb, var(--paper) 97%, transparent);
+  box-shadow: 0 30px 76px rgba(3, 25, 19, 0.32);
+  text-align: center;
+}
+
+#pulseMazeGame .compact-card {
+  width: min(430px, 92%);
+}
+
+#pulseMazeGame .start-emblem {
+  position: relative;
+  width: 96px;
+  height: 82px;
+  margin: -2px auto 14px;
+}
+
+#pulseMazeGame .emblem-face {
+  position: absolute;
+  bottom: 8px;
+  left: 23px;
+  width: 50px;
+  height: 58px;
+  border-radius: 46% 46% 48% 48%;
+  background: var(--cream);
+  box-shadow:
+    0 0 0 12px rgba(255, 230, 160, 0.16),
+    0 0 32px rgba(255, 215, 109, 0.6);
+}
+
+#pulseMazeGame .emblem-face:before,
+#pulseMazeGame .emblem-face:after {
+  position: absolute;
+  top: 25px;
+  width: 5px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink);
+  content: "";
+}
+
+#pulseMazeGame .emblem-face:before {
+  left: 15px;
+}
+
+#pulseMazeGame .emblem-face:after {
+  right: 15px;
+}
+
+#pulseMazeGame .emblem-leaf {
+  position: absolute;
+  z-index: 1;
+  bottom: 49px;
+  width: 28px;
+  height: 18px;
+  background: var(--mint);
+}
+
+#pulseMazeGame .leaf-left {
+  left: 13px;
+  border-radius: 18px 3px 18px 3px;
+  transform: rotate(24deg);
+}
+
+#pulseMazeGame .leaf-right {
+  right: 11px;
+  border-radius: 3px 18px 3px 18px;
+  transform: rotate(-24deg);
+}
+
+#pulseMazeGame .emblem-star {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: var(--gold);
+  box-shadow: 0 0 9px rgba(255, 215, 109, 0.8);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: emblem-twinkle 2s ease-in-out infinite alternate;
+}
+
+#pulseMazeGame .star-one {
+  top: 11px;
+  left: 4px;
+}
+
+#pulseMazeGame .star-two {
+  top: 3px;
+  right: 17px;
+  animation-delay: -0.6s;
+}
+
+#pulseMazeGame .star-three {
+  right: 0;
+  bottom: 15px;
+  transform: scale(0.72);
+  animation-delay: -1.2s;
+}
+
+@keyframes emblem-twinkle {
+  to {
+    opacity: 0.58;
+    transform: scale(0.82) rotate(18deg);
+  }
+}
+
+#pulseMazeGame .eyebrow {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+#pulseMazeGame h1,
+#pulseMazeGame h2,
+#pulseMazeGame p {
+  margin: 0;
+}
+
+#pulseMazeGame h1,
+#pulseMazeGame h2 {
+  margin-top: 8px;
+  color: var(--ink);
+  font-size: clamp(30px, 5.2vw, 48px);
+  font-weight: 700;
+  letter-spacing: -0.055em;
+  line-height: 1.08;
+}
+
+#pulseMazeGame .compact-card h2 {
+  font-size: clamp(27px, 4.4vw, 39px);
+}
+
+#pulseMazeGame .intro {
+  max-width: 430px;
+  margin: 13px auto 0;
+  color: var(--ink-soft);
+  font-size: clamp(12px, 1.55vw, 15px);
+  line-height: 1.72;
+}
+
+#pulseMazeGame .mode-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 15px;
+}
+
+#pulseMazeGame .mode-option {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  min-height: 62px;
+  padding: 9px 11px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.45);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
+}
+
+#pulseMazeGame .mode-option:hover {
+  background: rgba(255, 255, 255, 0.72);
+}
+
+#pulseMazeGame .mode-option.is-selected {
+  border-color: rgba(30, 112, 83, 0.5);
+  background: rgba(123, 226, 194, 0.13);
+  box-shadow:
+    inset 0 0 0 1px rgba(123, 226, 194, 0.18),
+    0 7px 18px rgba(34, 86, 67, 0.08);
+}
+
+#pulseMazeGame .mode-option > span:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+#pulseMazeGame .mode-option strong {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+#pulseMazeGame .mode-option small {
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 8px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#pulseMazeGame .mode-icon {
+  position: relative;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 11px;
+  background: rgba(23, 60, 52, 0.08);
+}
+
+#pulseMazeGame .pursuit-icon i {
+  width: 14px;
+  height: 14px;
+  background: var(--gold);
+  box-shadow: 0 0 9px rgba(255, 215, 109, 0.55);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+
+#pulseMazeGame .mode-option.is-selected .mode-icon {
+  background: rgba(123, 226, 194, 0.2);
+}
+
+#pulseMazeGame .maze-icon i {
+  width: 15px;
+  height: 15px;
+  border-top: 3px solid var(--mint);
+  border-right: 3px solid var(--mint);
+  border-radius: 0 7px 0 0;
+  transform: rotate(-13deg);
+}
+
+#pulseMazeGame .control-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 17px;
+}
+
+#pulseMazeGame .control-row span {
+  padding: 7px 10px;
+  color: var(--ink-soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.48);
+  font-size: 10px;
+}
+
+#pulseMazeGame .control-row b {
+  color: var(--ink);
+}
+
+#pulseMazeGame .primary-button {
+  display: inline-flex;
+  min-height: 51px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 0 22px;
+  color: #173c34;
+  border: 0;
+  border-radius: 16px;
+  background: var(--cream);
+  box-shadow:
+    0 7px 0 #c7a954,
+    0 15px 30px rgba(83, 78, 36, 0.18);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    filter 130ms ease,
+    transform 130ms ease,
+    box-shadow 130ms ease;
+}
+
+#pulseMazeGame .primary-button small {
+  padding: 4px 7px;
+  color: rgba(23, 60, 52, 0.62);
+  border-radius: 6px;
+  background: rgba(23, 60, 52, 0.1);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+#pulseMazeGame .primary-button:hover {
+  filter: brightness(1.04);
+}
+
+#pulseMazeGame .primary-button:active {
+  box-shadow:
+    0 3px 0 #c7a954,
+    0 8px 18px rgba(83, 78, 36, 0.16);
+  transform: translateY(4px);
+}
+
+#pulseMazeGame .best-line {
+  margin-top: 15px;
+  color: var(--ink-soft);
+  font-size: 10px;
+}
+
+#pulseMazeGame .best-line strong {
+  color: var(--ink);
+}
+
+#pulseMazeGame .caught-mark {
+  position: relative;
+  width: 62px;
+  height: 50px;
+  margin: 0 auto 11px;
+}
+
+#pulseMazeGame .caught-mark span {
+  position: absolute;
+  inset: 5px 7px 3px;
+  border-radius: 48% 52% 42% 45%;
+  background: var(--coral);
+  box-shadow:
+    0 0 0 10px rgba(238, 106, 91, 0.11),
+    0 7px 18px rgba(135, 53, 45, 0.2);
+}
+
+#pulseMazeGame .caught-mark span:before,
+#pulseMazeGame .caught-mark span:after {
+  position: absolute;
+  top: 17px;
+  width: 5px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--coral-deep);
+  content: "";
+}
+
+#pulseMazeGame .caught-mark span:before {
+  left: 15px;
+}
+
+#pulseMazeGame .caught-mark span:after {
+  right: 15px;
+}
+
+#pulseMazeGame .caught-mark i {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  width: 11px;
+  height: 11px;
+  background: var(--gold);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+
+#pulseMazeGame .result-summary {
+  margin-top: 11px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+#pulseMazeGame .result-summary strong {
+  color: var(--ink);
+}
+
+#pulseMazeGame .final-score {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 13px;
+}
+
+#pulseMazeGame .final-score span {
+  padding-bottom: 7px;
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+#pulseMazeGame .final-score strong {
+  font-size: clamp(42px, 8vw, 65px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.06em;
+  line-height: 0.9;
+}
+
+#pulseMazeGame .game-over-card .best-line {
+  margin-top: 9px;
+}
+
+#pulseMazeGame .touch-controls {
+  position: absolute;
+  z-index: 5;
+  bottom: 17px;
+  left: 18px;
+  display: none;
+  pointer-events: none;
+}
+
+#pulseMazeGame.touch-mode .touch-controls {
+  display: block;
+}
+
+#pulseMazeGame .joystick {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border: 1px solid rgba(255, 246, 224, 0.24);
+  border-radius: 50%;
+  background: rgba(5, 29, 24, 0.52);
+  box-shadow: inset 0 0 30px rgba(123, 226, 194, 0.07);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+#pulseMazeGame .joystick:before {
+  position: absolute;
+  inset: 20px;
+  border: 1px dashed rgba(255, 246, 224, 0.14);
+  border-radius: 50%;
+  content: "";
+}
+
+#pulseMazeGame .joystick-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 46px;
+  height: 46px;
+  border: 2px solid rgba(255, 246, 224, 0.44);
+  border-radius: 50%;
+  background: rgba(255, 230, 160, 0.84);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
+  transform: translate(-50%, -50%);
+}
+
+#pulseMazeGame .maze-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 19px;
+  padding: 12px 4px 0;
+  color: var(--ink-soft);
+  font-size: 10px;
+}
+
+#pulseMazeGame .maze-controls b {
+  margin-right: 4px;
+  color: var(--ink);
+}
+
+.game-page:fullscreen #pulseMazeGame {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  flex-direction: column;
+  padding: 9px 12px 11px;
+  color: var(--paper);
+  background:
+    radial-gradient(circle at 50% 0, rgba(61, 118, 92, 0.25), transparent 42%),
+    #0c2823;
+}
+
+.game-page:fullscreen #pulseMazeGame .maze-topbar {
+  flex: 0 0 auto;
+  width: 100%;
+  margin: 0 0 8px;
+  color: var(--paper);
+}
+
+.game-page:fullscreen #pulseMazeGame .maze-brand small {
+  color: rgba(255, 247, 230, 0.54);
+}
+
+.game-page:fullscreen #pulseMazeGame .maze-stage {
+  flex: 1 1 auto;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: auto;
+  border-radius: 18px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+}
+
+.game-page:fullscreen #pulseMazeGame .maze-controls {
+  display: none;
+}
+
+#pulseMazeGame .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 760px) {
+  #pulseMazeGame .maze-stage {
+    min-height: 470px;
+    aspect-ratio: 4 / 5;
+    border-radius: 23px;
+  }
+
+  #pulseMazeGame .maze-topbar {
+    margin-bottom: 7px;
+  }
+
+  #pulseMazeGame .maze-brand strong {
+    font-size: 14px;
+  }
+
+  #pulseMazeGame .pad-state {
+    display: none;
+  }
+
+  #pulseMazeGame .maze-hud {
+    top: 10px;
+    left: 10px;
+    gap: 5px;
+  }
+
+  #pulseMazeGame .hud-card,
+  #pulseMazeGame .goal-card,
+  #pulseMazeGame .maze-type-card {
+    min-height: 48px;
+    padding: 7px 8px;
+    border-radius: 14px;
+  }
+
+  #pulseMazeGame .hud-card {
+    min-width: 77px;
+  }
+
+  #pulseMazeGame .score-number {
+    font-size: 21px;
+  }
+
+  #pulseMazeGame .goal-card {
+    gap: 7px;
+  }
+
+  #pulseMazeGame .seed-dots {
+    gap: 3px;
+  }
+
+  #pulseMazeGame .seed-dots i {
+    width: 9px;
+    height: 9px;
+  }
+
+  #pulseMazeGame .maze-type-card {
+    gap: 6px;
+  }
+
+  #pulseMazeGame .maze-type-card > span:last-child {
+    min-width: 38px;
+  }
+
+  #pulseMazeGame .maze-type-card small {
+    display: none;
+  }
+
+  #pulseMazeGame .maze-type-card strong {
+    font-size: 10px;
+  }
+
+  #pulseMazeGame .maze-type-mark {
+    width: 26px;
+    height: 26px;
+  }
+
+  #pulseMazeGame .pause-button {
+    top: 10px;
+    right: 10px;
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+  }
+
+  #pulseMazeGame .maze-overlay {
+    padding: 13px;
+  }
+
+  #pulseMazeGame .overlay-card {
+    padding: 23px 18px;
+    border-radius: 23px;
+  }
+
+  #pulseMazeGame .start-emblem {
+    transform: scale(0.78);
+    margin: -11px auto 2px;
+  }
+
+  #pulseMazeGame h1 {
+    font-size: clamp(28px, 9vw, 40px);
+  }
+
+  #pulseMazeGame .intro {
+    font-size: 12px;
+    line-height: 1.58;
+  }
+
+  #pulseMazeGame .mode-picker {
+    gap: 6px;
+    margin-top: 11px;
+  }
+
+  #pulseMazeGame .mode-option {
+    grid-template-columns: 29px minmax(0, 1fr);
+    gap: 6px;
+    min-height: 54px;
+    padding: 7px;
+  }
+
+  #pulseMazeGame .mode-icon {
+    width: 29px;
+    height: 29px;
+    border-radius: 9px;
+  }
+
+  #pulseMazeGame .mode-option strong {
+    font-size: 10px;
+  }
+
+  #pulseMazeGame .mode-option small {
+    font-size: 7px;
+  }
+
+  #pulseMazeGame .control-row {
+    margin-top: 12px;
+  }
+
+  #pulseMazeGame .control-row span:nth-child(3) {
+    display: none;
+  }
+
+  #pulseMazeGame .maze-toast {
+    bottom: 13px;
+    font-size: 10px;
+  }
+
+  #pulseMazeGame .maze-controls {
+    justify-content: flex-start;
+    gap: 5px 14px;
+    padding-top: 9px;
+  }
+
+  #pulseMazeGame .maze-controls span:nth-child(4) {
+    display: none;
+  }
+}
+
+@media (max-height: 720px) and (min-width: 760px) {
+  #pulseMazeGame .maze-stage {
+    max-height: calc(100vh - 120px);
+    width: auto;
+    margin: 0 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #pulseMazeGame *,
+  #pulseMazeGame *:before,
+  #pulseMazeGame *:after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* Immersive mode uses the complete window while keeping the system bar compact. */
+.game-page.immersive-mode #pulseMazeGame {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 0 8px 6px;
+  overflow: hidden;
+}
+.game-page.immersive-mode #pulseMazeGame .maze-stage {
+  flex: 1 1 auto;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: auto;
+  border-radius: 16px;
+}
+
+/* TV-readable typography in immersive mode. */
+.game-page.immersive-mode #pulseMazeGame .hud-label,
+.game-page.immersive-mode #pulseMazeGame .stage-line { font-size: 13px; }
+.game-page.immersive-mode #pulseMazeGame .score-number { font-size: 30px; }
+.game-page.immersive-mode #pulseMazeGame .goal-card strong { font-size: 21px; }
+.game-page.immersive-mode #pulseMazeGame .maze-type-card strong { font-size: 15px; }
+.game-page.immersive-mode #pulseMazeGame .maze-type-card small { font-size: 12px; }
+.game-page.immersive-mode #pulseMazeGame .pad-state,
+.game-page.immersive-mode #pulseMazeGame .sound-button { font-size: 14px; }
+.game-page.immersive-mode #pulseMazeGame .eyebrow { font-size: 14px; }
+.game-page.immersive-mode #pulseMazeGame .intro { max-width: 640px; font-size: 18px; }
+.game-page.immersive-mode #pulseMazeGame .mode-option strong { font-size: 18px; }
+.game-page.immersive-mode #pulseMazeGame .mode-option small { font-size: 13px; }
+.game-page.immersive-mode #pulseMazeGame .control-row { font-size: 14px; }
+.game-page.immersive-mode #pulseMazeGame .primary-button { min-height: 58px; font-size: 20px; }
+.game-page.immersive-mode #pulseMazeGame .best-line { font-size: 15px; }
+@media (max-height: 720px) and (orientation: landscape) {
+  .game-page.immersive-mode #pulseMazeGame .start-overlay { position: fixed; inset: 38px 8px 8px; z-index: 20; padding: 8px; }
+  .game-page.immersive-mode #pulseMazeGame .overlay-card {
+    width: min(760px, 92vw);
+    max-height: calc(100dvh - 54px);
+    padding: 14px 22px;
+    overflow-y: auto;
+  }
+  .game-page.immersive-mode #pulseMazeGame .start-emblem { transform: scale(0.55); margin: -17px auto -3px; }
+  .game-page.immersive-mode #pulseMazeGame .eyebrow { display: none; }
+  .game-page.immersive-mode #pulseMazeGame h1 { margin-top: 4px; font-size: clamp(28px, 4vw, 38px); }
+  .game-page.immersive-mode #pulseMazeGame .intro { max-width: 660px; margin-top: 6px; font-size: 14px; line-height: 1.45; }
+  .game-page.immersive-mode #pulseMazeGame .mode-picker { max-width: 660px; gap: 8px; margin: 8px auto 0; }
+  .game-page.immersive-mode #pulseMazeGame .mode-option { min-height: 48px; padding: 7px 10px; }
+  .game-page.immersive-mode #pulseMazeGame .start-overlay .control-row,
+  .game-page.immersive-mode #pulseMazeGame .start-overlay .best-line { display: none; }
+  .game-page.immersive-mode #pulseMazeGame .primary-button { min-height: 46px; margin-top: 10px; font-size: 18px; }
+  .game-page.immersive-mode #pulseMazeGame .best-line { margin-top: 7px; font-size: 13px; }
+}
+
+@media (max-width: 360px) and (max-height: 640px) {
+  .game-page.immersive-mode #pulseMazeGame .start-overlay {
+    position: fixed;
+    inset: 38px 6px 6px;
+    z-index: 20;
+    padding: 6px;
+  }
+  .game-page.immersive-mode #pulseMazeGame .start-overlay .overlay-card {
+    width: 100%;
+    max-height: calc(100dvh - 50px);
+    padding: 14px;
+    overflow-y: auto;
+  }
+  .game-page.immersive-mode #pulseMazeGame .start-overlay .start-emblem,
+  .game-page.immersive-mode #pulseMazeGame .start-overlay .eyebrow,
+  .game-page.immersive-mode #pulseMazeGame .start-overlay .control-row,
+  .game-page.immersive-mode #pulseMazeGame .start-overlay .best-line { display: none; }
+  .game-page.immersive-mode #pulseMazeGame .start-overlay h1 { margin-top: 0; font-size: 26px; }
+  .game-page.immersive-mode #pulseMazeGame .start-overlay .intro { margin-top: 6px; font-size: 12px; line-height: 1.4; }
+  .game-page.immersive-mode #pulseMazeGame .start-overlay .mode-picker { gap: 6px; margin-top: 8px; }
+  .game-page.immersive-mode #pulseMazeGame .start-overlay .mode-option { min-height: 46px; padding: 6px 7px; }
+  .game-page.immersive-mode #pulseMazeGame .start-overlay .primary-button { min-height: 44px; margin-top: 8px; font-size: 16px; }
+}
