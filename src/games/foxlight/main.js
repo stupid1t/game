@@ -11,8 +11,6 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
   const ABILITY_ITEM_COUNT = 9;
   const BOT_COUNT = 11;
   const PLAYER_BASE_RADIUS = 17;
-  const PLAYER_MAX_RADIUS = 56;
-  const BOT_MAX_RADIUS = 125;
   const DASH_SPEED = 760;
   const EAT_SIZE_RATIO = 1.12;
   const STAR_GROWTH = 0.42;
@@ -694,14 +692,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     ghosts: [],
     texts: [],
     shockwaveRings: [],
-    ability: null,
-    activeAbility: null,
-    casting: null,
     itemSpawnTimer: 4,
-    skillCooldowns: {
-      stealth: 0,
-      shockwave: 0,
-    },
     shake: 0,
     deathTimer: 0,
     testInvincible: false,
@@ -776,30 +767,64 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
   }
 
   function updateSkillDock(force = false) {
-    const dashCooldown = game.player?.dashCooldown || 0;
-    const stealthCooldown = game.skillCooldowns.stealth;
-    const shockwaveCooldown = game.skillCooldowns.shockwave;
+    const skillOwner = game.player;
+    const dashCooldown = skillOwner?.dashCooldown || 0;
+    const stealthCooldown = skillOwner?.skillCooldowns.stealth || 0;
+    const shockwaveCooldown = skillOwner?.skillCooldowns.shockwave || 0;
+    const stealthCooldown2 = game.player2?.skillCooldowns.stealth || 0;
+    const shockwaveCooldown2 = game.player2?.skillCooldowns.shockwave || 0;
     const stealthCharges = Math.min(9, Math.floor(game.score / STEALTH_COST));
     const shockwaveCharges = Math.min(9, Math.floor(game.score / SHOCKWAVE_COST));
-    const abilityCharges = game.ability ? 1 : 0;
-    const casting = game.casting;
-    const activeDefinition = game.activeAbility
-      ? ABILITY_TYPES[game.activeAbility.type]
+    const abilityCharges = skillOwner?.ability ? 1 : 0;
+    const abilityCharges2 = game.player2?.ability ? 1 : 0;
+    const casting = skillOwner?.casting;
+    const casting2 = game.player2?.casting;
+    const activeDefinition = skillOwner?.activeAbility
+      ? ABILITY_TYPES[skillOwner.activeAbility.type]
       : null;
-    const storedDefinition = game.ability ? ABILITY_TYPES[game.ability] : null;
+    const activeDefinition2 = game.player2?.activeAbility
+      ? ABILITY_TYPES[game.player2.activeAbility.type]
+      : null;
+    const storedDefinition = skillOwner?.ability
+      ? ABILITY_TYPES[skillOwner.ability]
+      : null;
+    const storedDefinition2 = game.player2?.ability
+      ? ABILITY_TYPES[game.player2.ability]
+      : null;
     const dashReady = dashCooldown <= 0 && !casting;
+    const dashReady2 =
+      Boolean(game.player2) &&
+      (game.player2.dashCooldown || 0) <= 0 &&
+      !casting2;
     const abilityReady = Boolean(storedDefinition) && !casting;
+    const abilityReady2 =
+      Boolean(game.player2) && Boolean(storedDefinition2) && !casting2;
     const stealthReady =
       stealthCharges > 0 && stealthCooldown <= 0 && !casting;
+    const stealthReady2 =
+      Boolean(game.player2) &&
+      stealthCharges > 0 &&
+      stealthCooldown2 <= 0 &&
+      !casting2;
     const shockwaveReady =
       shockwaveCharges > 0 && shockwaveCooldown <= 0 && !casting;
+    const shockwaveReady2 =
+      Boolean(game.player2) &&
+      shockwaveCharges > 0 &&
+      shockwaveCooldown2 <= 0 &&
+      !casting2;
+    const anyCasting = Boolean(casting || casting2);
     const signature = [
       dashCooldown.toFixed(2),
-      game.ability || "",
-      game.activeAbility?.type || "",
-      game.activeAbility?.remaining.toFixed(1) || "",
+      skillOwner?.ability || "",
+      skillOwner?.activeAbility?.type || "",
+      skillOwner?.activeAbility?.remaining.toFixed(1) || "",
       stealthCooldown.toFixed(2),
       shockwaveCooldown.toFixed(2),
+      stealthCooldown2.toFixed(2),
+      shockwaveCooldown2.toFixed(2),
+      game.player2?.ability || "",
+      game.player2?.casting?.skill || "",
       game.score,
       game.player?.stealthTimer.toFixed(2) || "",
       casting?.skill || "",
@@ -808,32 +833,46 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     if (!force && signature === skillUiSignature) return;
     skillUiSignature = signature;
 
-    skillSlots.dash.classList.toggle("is-ready", dashReady);
-    skillSlots.dash.classList.toggle("is-cooling", !dashReady && !casting);
+    skillSlots.dash.classList.toggle("is-ready", dashReady || dashReady2);
+    skillSlots.dash.classList.toggle(
+      "is-cooling",
+      !dashReady && !dashReady2 && !anyCasting,
+    );
     skillSlots.dash.classList.toggle(
       "is-casting",
-      casting?.skill === "dash",
+      casting?.skill === "dash" || casting2?.skill === "dash",
     );
-    skillUi.dashCount.textContent = dashReady ? "1" : "0";
+    skillUi.dashCount.textContent = game.player2
+      ? `${dashReady ? 1 : 0}/${dashReady2 ? 1 : 0}`
+      : dashReady
+        ? "1"
+        : "0";
     skillUi.dashProgress.style.width = dashReady
       ? "100%"
       : `${clamp(1 - dashCooldown / 1.2, 0, 1) * 100}%`;
-    skillUi.dashText.textContent = casting
-      ? "动作锁定"
-      : dashReady
-        ? "免费"
-        : `冷却 ${dashCooldown.toFixed(1)}s`;
+    skillUi.dashText.textContent = game.player2
+      ? `P1 ${dashReady ? "可用" : `${dashCooldown.toFixed(1)}s`} · P2 ${dashReady2 ? "可用" : `${(game.player2.dashCooldown || 0).toFixed(1)}s`}`
+      : casting
+        ? "动作锁定"
+        : dashReady
+          ? "免费"
+          : `冷却 ${dashCooldown.toFixed(1)}s`;
 
-    skillSlots.ability.classList.toggle("is-ready", abilityReady);
+    skillSlots.ability.classList.toggle(
+      "is-ready",
+      abilityReady || abilityReady2,
+    );
     skillSlots.ability.classList.toggle(
       "is-cooling",
-      (Boolean(game.activeAbility) || Boolean(storedDefinition)) && !abilityReady,
+      !abilityReady && !abilityReady2 && !anyCasting,
     );
     skillSlots.ability.classList.toggle(
       "is-casting",
-      casting?.skill === "ability",
+      casting?.skill === "ability" || casting2?.skill === "ability",
     );
-    skillUi.abilityCount.textContent = String(abilityCharges);
+    skillUi.abilityCount.textContent = game.player2
+      ? `${abilityCharges}/${abilityCharges2}`
+      : String(abilityCharges);
     if (casting?.skill === "ability") {
       const castingDefinition = ABILITY_TYPES[casting.type];
       skillUi.abilityText.textContent = `${castingDefinition.name} 施法中`;
@@ -841,21 +880,37 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
         `${clamp(casting.elapsed / casting.duration, 0, 1) * 100}%`;
     } else if (activeDefinition) {
       skillUi.abilityText.textContent =
-        `${activeDefinition.shortName} ${Math.max(0, Math.ceil(game.activeAbility.remaining))}s`;
+        `${activeDefinition.shortName} ${Math.max(0, Math.ceil(skillOwner.activeAbility.remaining))}s`;
       skillUi.abilityProgress.style.width =
-        `${clamp(game.activeAbility.remaining / game.activeAbility.duration, 0, 1) * 100}%`;
+        `${clamp(skillOwner.activeAbility.remaining / skillOwner.activeAbility.duration, 0, 1) * 100}%`;
     } else if (storedDefinition) {
       skillUi.abilityText.textContent = `按 A 发动 ${storedDefinition.name}`;
+      skillUi.abilityProgress.style.width = "100%";
+    } else if (casting2?.skill === "ability") {
+      const castingDefinition = ABILITY_TYPES[casting2.type];
+      skillUi.abilityText.textContent = `P2 ${castingDefinition.name} 施法中`;
+      skillUi.abilityProgress.style.width =
+        `${clamp(casting2.elapsed / casting2.duration, 0, 1) * 100}%`;
+    } else if (activeDefinition2) {
+      skillUi.abilityText.textContent =
+        `P2 ${activeDefinition2.shortName} ${Math.max(0, Math.ceil(game.player2.activeAbility.remaining))}s`;
+      skillUi.abilityProgress.style.width =
+        `${clamp(game.player2.activeAbility.remaining / game.player2.activeAbility.duration, 0, 1) * 100}%`;
+    } else if (storedDefinition2) {
+      skillUi.abilityText.textContent = `P2 按 A 发动 ${storedDefinition2.name}`;
       skillUi.abilityProgress.style.width = "100%";
     } else {
       skillUi.abilityText.textContent = "需要道具";
       skillUi.abilityProgress.style.width = "0%";
     }
 
-    skillSlots.stealth.classList.toggle("is-ready", stealthReady);
+    skillSlots.stealth.classList.toggle(
+      "is-ready",
+      stealthReady || stealthReady2,
+    );
     skillSlots.stealth.classList.toggle(
       "is-cooling",
-      stealthCooldown > 0 || (Boolean(casting) && casting.skill !== "stealth"),
+      !stealthReady && !stealthReady2 && !anyCasting,
     );
     skillSlots.stealth.classList.toggle(
       "is-casting",
@@ -869,16 +924,21 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     skillUi.stealthText.textContent =
       casting?.skill === "stealth"
         ? "隐身施法中 · 暂停移动"
-        : stealthCooldown > 0
-        ? `60 积分 · 冷却 ${stealthCooldown.toFixed(1)}s`
+        : stealthCooldown > 0 || stealthCooldown2 > 0
+        ? game.player2
+          ? `60 积分 · P1 ${stealthCooldown.toFixed(1)}s · P2 ${stealthCooldown2.toFixed(1)}s`
+          : `60 积分 · 冷却 ${stealthCooldown.toFixed(1)}s`
         : game.player?.stealthTimer > 0
           ? `隐身中 ${game.player.stealthTimer.toFixed(1)}s`
           : "60 积分 · 隐身 5 秒";
 
-    skillSlots.shockwave.classList.toggle("is-ready", shockwaveReady);
+    skillSlots.shockwave.classList.toggle(
+      "is-ready",
+      shockwaveReady || shockwaveReady2,
+    );
     skillSlots.shockwave.classList.toggle(
       "is-cooling",
-      shockwaveCooldown > 0 || (Boolean(casting) && casting.skill !== "shockwave"),
+      !shockwaveReady && !shockwaveReady2 && !anyCasting,
     );
     skillSlots.shockwave.classList.toggle(
       "is-casting",
@@ -890,8 +950,10 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
         ? `${clamp(casting.elapsed / casting.duration, 0, 1) * 100}%`
         : `${clamp((game.score % SHOCKWAVE_COST) / SHOCKWAVE_COST, 0, 1) * 100}%`;
     skillUi.shockwaveText.textContent =
-      shockwaveCooldown > 0
-        ? `180 积分 · 冷却 ${shockwaveCooldown.toFixed(1)}s`
+      shockwaveCooldown > 0 || shockwaveCooldown2 > 0
+        ? game.player2
+          ? `180 积分 · P1 ${shockwaveCooldown.toFixed(1)}s · P2 ${shockwaveCooldown2.toFixed(1)}s`
+          : `180 积分 · 冷却 ${shockwaveCooldown.toFixed(1)}s`
         : "180 积分 · 强力瞬发震退";
   }
 
@@ -929,6 +991,13 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       dashX: 1,
       dashY: 0,
       stealthTimer: 0,
+      ability: null,
+      activeAbility: null,
+      casting: null,
+      skillCooldowns: {
+        stealth: 0,
+        shockwave: 0,
+      },
       bumpCooldown: 0,
       spawnShieldTimer: 0,
       respawnTimer: 0,
@@ -937,6 +1006,12 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
 
   function getPlayablePlayers() {
     return game.player2 ? [game.player, game.player2] : [game.player];
+  }
+
+  function hasActiveAbility(type) {
+    return getPlayablePlayers().some(
+      (player) => player.activeAbility?.type === type,
+    );
   }
 
   function inputForPlayer(player) {
@@ -1042,6 +1117,8 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     bot.stunTimer = 0;
     const profile = bot.profile || BOT_PROFILES[0];
     bot.radius = randomBetween(profile.minRadius, profile.maxRadius);
+    bot.baseRadius = bot.radius;
+    bot.starsEaten = 0;
     bot.facing = Math.random() * TAU;
     bot.wanderPhase = Math.random() * TAU;
     bot.respawnTimer = 0;
@@ -1061,6 +1138,9 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
         vx: 0,
         vy: 0,
         radius: profile.minRadius,
+        baseRadius: profile.minRadius,
+        starsEaten: 0,
+        aggression: profile.aggression,
         profile,
         facing: Math.random() * TAU,
         wanderPhase: Math.random() * TAU,
@@ -1284,12 +1364,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     game.ghosts = [];
     game.texts = [];
     game.shockwaveRings = [];
-    game.ability = null;
-    game.activeAbility = null;
-    game.casting = null;
     game.itemSpawnTimer = 3.5;
-    game.skillCooldowns.stealth = 0;
-    game.skillCooldowns.shockwave = 0;
     game.shake = 0;
     game.deathTimer = 0;
     updateSizeUi();
@@ -1480,7 +1555,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
   }
 
   function growPlayer(player, amount) {
-    player.radius = Math.min(PLAYER_MAX_RADIUS, player.radius + amount);
+    player.radius += amount;
     updateSizeUi();
   }
 
@@ -1504,7 +1579,8 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
   function collectBotStar(bot, index) {
     const star = game.stars[index];
     game.stars.splice(index, 1);
-    bot.radius = Math.min(BOT_MAX_RADIUS, bot.radius + STAR_GROWTH * 0.78);
+    bot.radius += STAR_GROWTH * 0.78;
+    bot.starsEaten = (bot.starsEaten || 0) + 1;
     burst(star.x, star.y, bot.color, 5, 58);
     spawnStar();
   }
@@ -1524,7 +1600,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
   function collectAbilityItem(index, player) {
     const item = game.items[index];
     game.items.splice(index, 1);
-    game.ability = item.type;
+    player.ability = item.type;
     game.itemSpawnTimer = 3.5;
     updateSkillDock(true);
     audio.abilityPickup();
@@ -1540,18 +1616,18 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
   }
 
   function activateAbility(caster = game.player, inputCtl = input) {
-    if (game.casting) {
+    if (caster.casting) {
       denySkill("当前动作还没完成", inputCtl);
       return;
     }
-    if (!game.ability) {
+    if (!caster.ability) {
       denySkill("先吃下发光道具，再按 A 发动能力", inputCtl);
       return;
     }
-    const type = game.ability;
+    const type = caster.ability;
     const definition = ABILITY_TYPES[type];
-    game.ability = null;
-    game.casting = {
+    caster.ability = null;
+    caster.casting = {
       skill: "ability",
       type,
       caster,
@@ -1565,12 +1641,12 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
   }
 
   function useStealth(caster = game.player, inputCtl = input) {
-    if (game.casting) {
+    if (caster.casting) {
       denySkill("当前动作还没完成", inputCtl);
       return;
     }
-    if (game.skillCooldowns.stealth > 0) {
-      denySkill(`隐身冷却 ${game.skillCooldowns.stealth.toFixed(1)} 秒`, inputCtl);
+    if (caster.skillCooldowns.stealth > 0) {
+      denySkill(`隐身冷却 ${caster.skillCooldowns.stealth.toFixed(1)} 秒`, inputCtl);
       return;
     }
     if (game.score < STEALTH_COST) {
@@ -1578,8 +1654,8 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       return;
     }
     setScore(game.score - STEALTH_COST);
-    game.skillCooldowns.stealth = STEALTH_COOLDOWN;
-    game.casting = {
+    caster.skillCooldowns.stealth = STEALTH_COOLDOWN;
+    caster.casting = {
       skill: "stealth",
       caster,
       duration: STEALTH_CAST_TIME,
@@ -1592,13 +1668,13 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
   }
 
   function useShockwave(caster = game.player, inputCtl = input) {
-    if (game.casting) {
+    if (caster.casting) {
       denySkill("当前动作还没完成", inputCtl);
       return;
     }
-    if (game.skillCooldowns.shockwave > 0) {
+    if (caster.skillCooldowns.shockwave > 0) {
       denySkill(
-        `震退冷却 ${game.skillCooldowns.shockwave.toFixed(1)} 秒`,
+        `震退冷却 ${caster.skillCooldowns.shockwave.toFixed(1)} 秒`,
         inputCtl,
       );
       return;
@@ -1609,7 +1685,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     }
 
     setScore(game.score - SHOCKWAVE_COST);
-    game.skillCooldowns.shockwave = SHOCKWAVE_COOLDOWN;
+    caster.skillCooldowns.shockwave = SHOCKWAVE_COOLDOWN;
     updateSkillDock(true);
     executeShockwave(caster, inputCtl);
     showToast("强力星光震退！", 850);
@@ -1680,7 +1756,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
 
   function executeAbility(type, caster = game.player, inputCtl = input) {
     const definition = ABILITY_TYPES[type];
-    game.activeAbility = {
+    caster.activeAbility = {
       type,
       remaining: definition.duration,
       duration: definition.duration,
@@ -1698,13 +1774,13 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     showToast(`${definition.name} 发动！`, 1200);
   }
 
-  function updateCasting(dt) {
-    if (!game.casting) return;
-    game.casting.elapsed += dt;
-    if (game.casting.elapsed < game.casting.duration) return;
-    const completed = game.casting;
-    game.casting = null;
-    const caster = completed.caster || game.player;
+  function updateCasting(player, dt) {
+    if (!player.casting) return;
+    player.casting.elapsed += dt;
+    if (player.casting.elapsed < player.casting.duration) return;
+    const completed = player.casting;
+    player.casting = null;
+    const caster = completed.caster || player;
     const inputCtl = inputForPlayer(caster);
     if (completed.skill === "stealth") executeStealth(caster, inputCtl);
     else if (completed.skill === "shockwave") executeShockwave(caster, inputCtl);
@@ -1723,20 +1799,18 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     player.dashX = inputCtl.current.x / magnitude;
     player.dashY = inputCtl.current.y / magnitude;
     player.dashTimer = 0.2;
-    for (const teammate of getPlayablePlayers()) {
-      teammate.dashCooldown = 1.2;
-    }
+    player.dashCooldown = 1.2;
     audio.dash();
     inputCtl.rumble(75, 0.12, 0.42);
     burst(player.x, player.y, COLORS.mint, 8, 95);
   }
 
-  function updateAbility(dt) {
-    if (!game.activeAbility) return;
-    game.activeAbility.remaining = Math.max(0, game.activeAbility.remaining - dt);
-    if (game.activeAbility.remaining === 0) {
-      const expiredName = ABILITY_TYPES[game.activeAbility.type].name;
-      game.activeAbility = null;
+  function updateAbility(player, dt) {
+    if (!player.activeAbility) return;
+    player.activeAbility.remaining = Math.max(0, player.activeAbility.remaining - dt);
+    if (player.activeAbility.remaining === 0) {
+      const expiredName = ABILITY_TYPES[player.activeAbility.type].name;
+      player.activeAbility = null;
       showToast(`${expiredName} 结束了`, 850);
     }
     updateSkillDock(true);
@@ -1838,6 +1912,14 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     player.dashTimer = Math.max(0, player.dashTimer - dt);
     player.dashCooldown = Math.max(0, player.dashCooldown - dt);
     player.stealthTimer = Math.max(0, player.stealthTimer - dt);
+    player.skillCooldowns.stealth = Math.max(
+      0,
+      player.skillCooldowns.stealth - dt,
+    );
+    player.skillCooldowns.shockwave = Math.max(
+      0,
+      player.skillCooldowns.shockwave - dt,
+    );
     player.spawnShieldTimer = Math.max(0, player.spawnShieldTimer - dt);
     player.bumpCooldown = Math.max(0, player.bumpCooldown - dt);
     player.tailPhase += dt * (2.4 + Math.hypot(player.vx, player.vy) * 0.012);
@@ -1869,7 +1951,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
 
     const magnitude = Math.hypot(inputCtl.current.x, inputCtl.current.y);
     if (inputCtl.justPressed.dash) {
-      if (game.casting) {
+      if (player.casting) {
         denySkill("当前动作还没完成", inputCtl);
       } else if (player.dashCooldown > 0) {
         denySkill(`冲刺冷却 ${player.dashCooldown.toFixed(1)} 秒`, inputCtl);
@@ -1884,9 +1966,9 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     let targetVx = 0;
     let targetVy = 0;
     const rootedForCast =
-      game.casting?.caster === player &&
-      (game.casting.skill === "stealth" ||
-        game.casting.skill === "shockwave");
+      player.casting?.caster === player &&
+      (player.casting.skill === "stealth" ||
+        player.casting.skill === "shockwave");
     if (rootedForCast) {
       player.vx *= Math.exp(-dt * 18);
       player.vy *= Math.exp(-dt * 18);
@@ -1945,11 +2027,15 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     for (let index = game.stars.length - 1; index >= 0; index -= 1) {
       const star = game.stars[index];
       star.phase += dt * 1.6;
-      if (game.activeAbility?.type === "magnet") {
+      const magnetPlayers = playablePlayers.filter(
+        (player) =>
+          player.respawnTimer <= 0 &&
+          player.activeAbility?.type === "magnet",
+      );
+      if (magnetPlayers.length > 0) {
         let nearestPlayer = null;
         let nearestDistance = Infinity;
-        for (const player of playablePlayers) {
-          if (player.respawnTimer > 0) continue;
+        for (const player of magnetPlayers) {
           const distance = Math.hypot(
             star.x - player.x,
             star.y - player.y,
@@ -2018,9 +2104,9 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       player.stealthTimer <= 0 &&
       !game.testInvincible &&
       !(
-        game.casting?.caster === player &&
-        (game.casting.skill === "stealth" ||
-          game.casting.skill === "shockwave")
+        player.casting?.caster === player &&
+        (player.casting.skill === "stealth" ||
+          player.casting.skill === "shockwave")
       )
     );
   }
@@ -2043,10 +2129,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
   }
 
   function consumeBotByBot(big, small) {
-    big.radius = Math.min(
-      BOT_MAX_RADIUS,
-      Math.sqrt(big.radius ** 2 + small.radius ** 2 * 0.16),
-    );
+    big.radius = Math.sqrt(big.radius ** 2 + small.radius ** 2 * 0.16);
     small.respawnTimer = 2.6;
     small.spawnShieldTimer = 0;
     burst(small.x, small.y, small.color, 13, 120);
@@ -2058,7 +2141,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     player.vx = 0;
     player.vy = 0;
     player.dashTimer = 0;
-    if (game.casting?.caster === player) game.casting = null;
+    if (player.casting?.caster === player) player.casting = null;
     updateSkillDock(true);
     game.shake = 0.34;
     audio.gameOver();
@@ -2086,8 +2169,8 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
           canConsume(bot, player) &&
           actorsOverlapForConsume(bot, player)
         ) {
-          if (game.activeAbility?.type === "shield") {
-            game.activeAbility = null;
+          if (player.activeAbility?.type === "shield") {
+            player.activeAbility = null;
             updateSkillDock(true);
             const dx = bot.x - player.x;
             const dy = bot.y - player.y;
@@ -2188,12 +2271,17 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       let targetX = null;
       let targetY = null;
       let mode = "wander";
-      const aggression = bot.profile?.aggression || 1;
+      const baseAggression = bot.profile?.aggression || 1;
+      const sizeRatio = bot.radius / Math.max(1, bot.baseRadius || bot.radius);
+      const sizeAggression = Math.log2(Math.max(1, sizeRatio) + 1) * 0.5;
+      const aggression = clamp(baseAggression + sizeAggression, 1, 2.8);
+      bot.aggression = aggression;
       const difficultyPressure = Math.min(1.8, Math.sqrt(game.difficulty));
       const fleeRange = 210 + aggression * 30;
+      const sizeReach = Math.max(0, bot.radius - PLAYER_BASE_RADIUS) * 2.2;
       const huntRange = Math.min(
-        760,
-        (340 + aggression * 72) * difficultyPressure,
+        1150,
+        (340 + aggression * 72) * difficultyPressure + sizeReach,
       );
       if (threat && threatDistance < fleeRange) {
         targetX = bot.x - (threat.x - bot.x);
@@ -2234,8 +2322,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
         0.68,
         1.24,
       );
-      const slowMultiplier =
-        game.activeAbility?.type === "slow" ? 0.42 : 1;
+      const slowMultiplier = hasActiveAbility("slow") ? 0.42 : 1;
       const speed =
         (112 + bot.id * 3.2) *
         sizeSpeed *
@@ -2324,8 +2411,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       const perpendicularX = (-dy / distance) * hazard.turnBias;
       const perpendicularY = (dx / distance) * hazard.turnBias;
       const wobble = Math.sin(game.elapsed * 1.6 + hazard.phase) * 0.22;
-      const slowMultiplier =
-        game.activeAbility?.type === "slow" ? 0.38 : 1;
+      const slowMultiplier = hasActiveAbility("slow") ? 0.38 : 1;
       const nebulaMultiplier = nebulaSlowMultiplier(hazard.x, hazard.y);
       const speed =
         Math.min(180, hazard.speed * Math.sqrt(game.difficulty)) *
@@ -2367,9 +2453,9 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
         const isDashing = player.dashTimer > 0;
         const isStealthed = player.stealthTimer > 0;
         const isProtectedByCast =
-          game.casting?.caster === player &&
-          (game.casting.skill === "stealth" ||
-            game.casting.skill === "shockwave");
+          player.casting?.caster === player &&
+          (player.casting.skill === "stealth" ||
+            player.casting.skill === "shockwave");
         if (
           hazardDistance < collisionDistance + 15 &&
           isDashing &&
@@ -2387,8 +2473,8 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
           player.spawnShieldTimer <= 0 &&
           !game.testInvincible
         ) {
-          if (game.activeAbility?.type === "shield") {
-            game.activeAbility = null;
+          if (player.activeAbility?.type === "shield") {
+            player.activeAbility = null;
             updateSkillDock(true);
             const pushDistance = Math.max(1, hazardDistance);
             hazard.knockVx += ((hazard.x - player.x) / pushDistance) * 430;
@@ -2528,14 +2614,6 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
 
     game.elapsed += dt;
     game.shake = Math.max(0, game.shake - dt * 2.5);
-    game.skillCooldowns.stealth = Math.max(
-      0,
-      game.skillCooldowns.stealth - dt,
-    );
-    game.skillCooldowns.shockwave = Math.max(
-      0,
-      game.skillCooldowns.shockwave - dt,
-    );
     if (game.comboTimer > 0) {
       game.comboTimer = Math.max(0, game.comboTimer - dt);
       if (game.comboTimer === 0) {
@@ -2565,8 +2643,10 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
         dt,
       );
     }
-    updateCasting(dt);
-    updateAbility(dt);
+    for (const player of getPlayablePlayers()) {
+      updateCasting(player, dt);
+      updateAbility(player, dt);
+    }
     updateBots(dt);
     updateStars(dt);
     updateActorEating();
@@ -3252,7 +3332,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
   }
 
   function drawCastAura(player, time) {
-    const cast = game.casting?.caster === player ? game.casting : null;
+    const cast = player.casting?.caster === player ? player.casting : null;
     if (!cast || (cast.caster && cast.caster !== player)) return;
     const progress = clamp(cast.elapsed / cast.duration, 0, 1);
     const pulse = Math.sin(progress * Math.PI);
@@ -3385,7 +3465,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     }
     ctx.restore();
 
-    if (game.activeAbility?.type === "shield") {
+    if (player.activeAbility?.type === "shield") {
       ctx.save();
       ctx.translate(player.x, player.y);
       ctx.strokeStyle = `rgba(123, 224, 195, ${0.5 + Math.sin(time * 5) * 0.16})`;
@@ -3404,7 +3484,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       ctx.fill();
       ctx.stroke();
       ctx.restore();
-    } else if (game.activeAbility?.type === "magnet") {
+    } else if (player.activeAbility?.type === "magnet") {
       ctx.save();
       ctx.translate(player.x, player.y);
       ctx.strokeStyle = "rgba(255, 229, 107, 0.3)";
@@ -3444,7 +3524,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       game.mode === "dying" ? Math.max(0.65, 1 - game.deathTimer * 0.55) : 1;
     const stealthAlpha =
       player.stealthTimer > 0 ? 0.26 + Math.sin(time * 22) * 0.08 : 1;
-    const cast = game.casting?.caster === player ? game.casting : null;
+    const cast = player.casting?.caster === player ? player.casting : null;
     const castProgress = cast ? clamp(cast.elapsed / cast.duration, 0, 1) : 0;
     const castPulse = Math.sin(castProgress * Math.PI);
     let castScaleX = 1;
@@ -3709,9 +3789,11 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
         setScoreForTest(value) {
           setScore(Math.max(0, Math.round(Number(value) || 0)));
         },
-        grantAbilityForTest(type) {
+        grantAbilityForTest(type, playerNumber = 1) {
           if (!Object.hasOwn(ABILITY_TYPES, type)) return false;
-          game.ability = type;
+          const player = playerNumber === 2 ? game.player2 : game.player;
+          if (!player) return false;
+          player.ability = type;
           updateSkillDock(true);
           return true;
         },
@@ -3721,13 +3803,44 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
         triggerGameOverForTest() {
           if (game.mode === "playing") endGame();
         },
-        setPlayerRadiusForTest(value) {
-          game.player.radius = clamp(
-            Number(value) || PLAYER_BASE_RADIUS,
+        setPlayerRadiusForTest(value, playerNumber = 1) {
+          const player = playerNumber === 2 ? game.player2 : game.player;
+          if (!player) return false;
+          player.radius = Math.max(
             PLAYER_BASE_RADIUS,
-            PLAYER_MAX_RADIUS,
+            Number(value) || PLAYER_BASE_RADIUS,
           );
           updateSizeUi();
+          return true;
+        },
+        placeStarAtBotForTest(botId = 0) {
+          const bot = game.bots.find(
+            (candidate) =>
+              candidate.id === botId && candidate.respawnTimer <= 0,
+          );
+          const star = game.stars[0];
+          if (!bot || !star) return null;
+          star.x = bot.x;
+          star.y = bot.y;
+          return {
+            botId: bot.id,
+            before: bot.radius,
+          };
+        },
+        setBotRadiusForTest(botId, value) {
+          const bot = game.bots.find((candidate) => candidate.id === botId);
+          if (!bot) return false;
+          bot.radius = Math.max(1, Number(value) || 1);
+          return true;
+        },
+        placePlayerNearBotForTest(botId, distance = 280) {
+          const bot = game.bots.find((candidate) => candidate.id === botId);
+          if (!bot || !game.player) return false;
+          bot.spawnShieldTimer = 0;
+          bot.stunTimer = 0;
+          bot.x = game.player.x - distance;
+          bot.y = game.player.y;
+          return true;
         },
         moveClosestBotToPlayerForTest() {
           const bot = game.bots.find(
@@ -3804,24 +3917,36 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
           x: Number(bot.x.toFixed(1)),
           y: Number(bot.y.toFixed(1)),
         })),
+      botStates: game.bots
+        .filter((bot) => bot.respawnTimer <= 0)
+        .map((bot) => ({
+          id: bot.id,
+          radius: Number(bot.radius.toFixed(2)),
+          baseRadius: Number((bot.baseRadius || bot.radius).toFixed(2)),
+          starsEaten: bot.starsEaten || 0,
+          targetMode: bot.targetMode,
+          aggression: Number((bot.aggression || 0).toFixed(2)),
+        })),
       stars: game.stars.length,
       items: game.items.length,
       hazards: game.hazards.length,
-      ability: game.ability,
-      activeAbility: game.activeAbility?.type || null,
-      casting: game.casting
+      ability: game.player?.ability || null,
+      activeAbility: game.player?.activeAbility?.type || null,
+      casting: game.player?.casting
         ? {
-            skill: game.casting.skill,
-            elapsed: Number(game.casting.elapsed.toFixed(3)),
-            duration: game.casting.duration,
+            skill: game.player.casting.skill,
+            elapsed: Number(game.player.casting.elapsed.toFixed(3)),
+            duration: game.player.casting.duration,
           }
         : null,
       shockwaveRings: game.shockwaveRings.length,
       lastSound: audio.lastEvent,
       accelerate: Number((input.current.accelerate || 0).toFixed(3)),
       skillCooldowns: {
-        stealth: Number(game.skillCooldowns.stealth.toFixed(3)),
-        shockwave: Number(game.skillCooldowns.shockwave.toFixed(3)),
+        stealth: Number((game.player?.skillCooldowns.stealth || 0).toFixed(3)),
+        shockwave: Number(
+          (game.player?.skillCooldowns.shockwave || 0).toFixed(3),
+        ),
       },
       player: game.player
         ? {
@@ -3837,6 +3962,15 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
               game.player.spawnShieldTimer.toFixed(3),
             ),
             respawnTimer: Number(game.player.respawnTimer.toFixed(3)),
+            ability: game.player.ability,
+            activeAbility: game.player.activeAbility?.type || null,
+            casting: game.player.casting?.skill || null,
+            skillCooldowns: {
+              stealth: Number(game.player.skillCooldowns.stealth.toFixed(3)),
+              shockwave: Number(
+                game.player.skillCooldowns.shockwave.toFixed(3),
+              ),
+            },
           }
         : null,
       player2: game.player2
@@ -3851,6 +3985,17 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
               game.player2.spawnShieldTimer.toFixed(3),
             ),
             respawnTimer: Number(game.player2.respawnTimer.toFixed(3)),
+            dashCooldown: Number(game.player2.dashCooldown.toFixed(3)),
+            stealthTimer: Number(game.player2.stealthTimer.toFixed(3)),
+            ability: game.player2.ability,
+            activeAbility: game.player2.activeAbility?.type || null,
+            casting: game.player2.casting?.skill || null,
+            skillCooldowns: {
+              stealth: Number(game.player2.skillCooldowns.stealth.toFixed(3)),
+              shockwave: Number(
+                game.player2.skillCooldowns.shockwave.toFixed(3),
+              ),
+            },
           }
         : null,
     }),

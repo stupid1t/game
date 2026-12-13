@@ -112,6 +112,34 @@ try {
   assert.ok(moved.camera.x > started.camera.x + 2);
   assert.ok(moved.camera2.x < started.camera2.x - 2);
 
+  const giantBefore = started.botStates.find((bot) => bot.id === 10);
+  assert.ok(giantBefore, "giant AI should be available for growth checks");
+  await page.evaluate(() => window.__foxGame.placeStarAtBotForTest(10));
+  await page.waitForTimeout(180);
+  const giantAfterStar = (await page.evaluate(() => window.__foxGame.getState()))
+    .botStates.find((bot) => bot.id === 10);
+  assert.ok(
+    giantAfterStar.radius > giantBefore.radius,
+    "AI should grow by collecting a star",
+  );
+  assert.ok(giantAfterStar.starsEaten > 0, "AI star pickup should be tracked");
+
+  await page.evaluate(() => window.__foxGame.setBotRadiusForTest(10, 220));
+  await page.evaluate(() => window.__foxGame.placePlayerNearBotForTest(10, 320));
+  await page.waitForTimeout(220);
+  const aggressiveBot = (await page.evaluate(() => window.__foxGame.getState()))
+    .botStates.find((bot) => bot.id === 10);
+  assert.ok(aggressiveBot.radius > 125, "AI body size must have no 125 cap");
+  assert.ok(
+    aggressiveBot.aggression > giantBefore.aggression,
+    "AI aggression should rise as its body grows",
+  );
+  assert.equal(
+    aggressiveBot.targetMode,
+    "chase",
+    "a grown AI should actively hunt a smaller player",
+  );
+
   await page.evaluate(() => window.__foxGame.setScoreForTest(500));
   await holdPadButton("__mockPad", 3, 90);
   await page.waitForFunction(() => window.__foxGame.getState().shockwaveRings > 0);
@@ -119,12 +147,34 @@ try {
   assert.equal(shocked.casting, null, "Y shockwave should be instant");
   assert.ok(shocked.stunnedBots + shocked.stunnedHazards > 0);
   assert.ok(shocked.skillCooldowns.shockwave > 0);
+  assert.equal(
+    shocked.player2.skillCooldowns.shockwave,
+    0,
+    "P1 shockwave cooldown must not affect P2",
+  );
+
+  await holdPadButton("__mockPad2", 3, 90);
+  await page.waitForFunction(
+    () => window.__foxGame.getState().player2.skillCooldowns.shockwave > 0,
+  );
+  const bothShocked = await page.evaluate(() => window.__foxGame.getState());
+  assert.ok(bothShocked.skillCooldowns.shockwave > 0);
+  assert.ok(bothShocked.player2.skillCooldowns.shockwave > 0);
 
   await page.evaluate(() => window.__foxGame.setScoreForTest(300));
   await holdPadButton("__mockPad", 1, 90);
   await page.waitForFunction(() => window.__foxGame.getState().player.stealthTimer > 4.5);
   const stealthed = await page.evaluate(() => window.__foxGame.getState());
   assert.ok(stealthed.player.stealthTimer > 4.5, "B stealth should last five seconds");
+  assert.equal(stealthed.player2.skillCooldowns.stealth, 0);
+
+  await holdPadButton("__mockPad2", 1, 90);
+  await page.waitForFunction(
+    () => window.__foxGame.getState().player2.stealthTimer > 4.5,
+  );
+  const bothStealthed = await page.evaluate(() => window.__foxGame.getState());
+  assert.ok(bothStealthed.skillCooldowns.stealth > 0);
+  assert.ok(bothStealthed.player2.skillCooldowns.stealth > 0);
 
   await page.evaluate(() => window.__foxGame.setPlayerRadiusForTest(56));
   await page.evaluate(() => { window.__mockPad.axes[0] = 1; });
@@ -143,6 +193,12 @@ try {
   await page.waitForTimeout(1200);
   const grown = await page.evaluate(() => window.__foxGame.getState());
   assert.ok(grown.camera.zoom < 0.78, "larger player should see a wider area");
+
+  await page.evaluate(() => window.__foxGame.setPlayerRadiusForTest(180));
+  await page.evaluate(() => window.__foxGame.setPlayerRadiusForTest(210, 2));
+  const uncappedSizes = await page.evaluate(() => window.__foxGame.getState());
+  assert.ok(uncappedSizes.player.radius > 56, "player body size must have no 56 cap");
+  assert.ok(uncappedSizes.player2.radius > 125, "P2 body size must have no cap");
 
   await holdPadButton("__mockPad", 5);
   const raisedView = await page.evaluate(() => window.__foxGame.getState());
@@ -179,7 +235,7 @@ try {
   );
 
   assert.deepEqual(browserErrors, []);
-  console.log("PASS: fullscreen, controller menu, split cameras, size zoom and independent respawn");
+  console.log("PASS: split skills, unlimited growth, aggressive AI, cameras and independent respawn");
 } finally {
   await browser.close();
   await vite.close();
