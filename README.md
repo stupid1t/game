@@ -108,3 +108,14 @@ npm run build:pages
 该命令生成到 `dist/`，其中脚本、样式、游戏入口和音频都指向 `/game/`。不要直接把 Vite 源码目录作为 GitHub Pages 根目录。
 
 `source` 分支保存可维护源码，`main` 分支保存 `dist/` 的静态发布结果；远端旧历史会保留在独立备份分支。
+
+后续发布流程：
+
+```powershell
+git add .
+git commit -m "feat: describe the change"
+git push
+npm run deploy:pages
+```
+
+`npm run deploy:pages` 会拒绝脏工作区或未推送的源码，运行测试和 `/game/` 构建，以 `--force-with-lease` 更新静态 `main`，最后检查线上首页是否已更新。

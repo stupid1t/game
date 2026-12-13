@@ -261,3 +261,10 @@
 - 发布构建统一使用 `npm run build:pages`，不得把开发服务器地址或根路径构建直接当作线上产物。
 - 页面内部游戏路由使用相对路径；脚本、样式和音频等公共资源必须使用 Vite `BASE_URL` 或 `publicUrl()`，禁止硬编码 `/audio`、`/games` 等站点根路径。
 - 发布前必须用本地静态服务器模拟 `/game/` 路径，验证首页、三个游戏、语音清单和背景音乐均返回成功。
+- 源码分支固定为 `source`，Pages 静态产物分支固定为 `main`；本地源码分支必须跟踪 `origin/source`。
+- 后续生效流程：
+  1. 修改并验证游戏后提交源码。
+  2. 执行 `git push` 将源码推送到 `source`。
+  3. 工作区干净后执行 `npm run deploy:pages`。
+  4. 部署脚本会运行 `npm test`、`npm run build:pages`、以 `--force-with-lease` 更新静态 `main`，并轮询线上首页确认更新。
+- 不允许直接 `git push` 到静态 `main`，也不允许把未提交的工作区内容用于发布；源码和线上产物必须来自同一个已提交版本。

@@ -12,6 +12,7 @@
     "start": "vite --host 0.0.0.0",
     "build": "vite build",
     "build:pages": "vite build --base=/game/",
+    "deploy:pages": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/deploy-pages.ps1",
     "preview": "vite preview --host 0.0.0.0",
     "test": "node tests/games.test.mjs",
     "test:foxlight": "node tests/foxlight.test.mjs",
