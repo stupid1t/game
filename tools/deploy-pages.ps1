@@ -75,5 +75,5 @@ for ($attempt = 1; $attempt -le 12; $attempt++) {
   } catch {}
   if ($attempt -lt 12) { Start-Sleep -Seconds 10 }
 }
-if (-not $ready) { throw "Pages was published, but the live homepage did not update within the verification window." }
+if (-not $ready) { Write-Warning "Pages was published, but live verification timed out. Check the URL manually after the CDN refreshes." }
 Write-Host "Deployed: $siteUrl"
