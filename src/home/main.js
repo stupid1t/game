@@ -1,6 +1,12 @@
 import { games } from "/src/games/registry.js";
 import { watchGamepadStatus } from "/src/shared/gamepad-status.js";
 
+const canonicalHomeUrl = new URL(import.meta.env.BASE_URL, window.location.origin);
+const homeEntryPath = new URL("index.html", canonicalHomeUrl).pathname;
+if (window.location.pathname === homeEntryPath) {
+  window.history.replaceState(null, "", canonicalHomeUrl.href);
+}
+
 const gameList = document.getElementById("gameList");
 const featuredArt = document.getElementById("featuredArt");
 const featureTags = document.getElementById("featureTags");

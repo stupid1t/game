@@ -32,7 +32,8 @@ const gameId = location.pathname.includes("pulse-maze")
     ? "foxlight"
     : "tower";
 
-const gameHouseUrl = new URL(import.meta.env.BASE_URL, window.location.origin).href;
+const baseUrl = new URL(import.meta.env.BASE_URL, window.location.origin);
+const gameHouseUrl = new URL("index.html", baseUrl).href;
 
 const root = document.createElement("div");
 root.id = "mikuoSystemMenu";

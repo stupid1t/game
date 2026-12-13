@@ -711,6 +711,10 @@ try {
 
   await pressPadButton(8);
   await page.waitForFunction(() => window.__mikuoSystemMenu.getState().open === true);
+  await page.route(`${baseUrl}/`, async (route) => {
+    const wrongRootResponse = await page.request.get(`${baseUrl}/games/tower/`);
+    await route.fulfill({ response: wrongRootResponse });
+  });
   await page.locator('[data-option="exit"]').click();
   await page.waitForURL(`${baseUrl}/`);
   assert.match(await page.title(), /Mikuo 游戏屋/);
