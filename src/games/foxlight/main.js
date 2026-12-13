@@ -75,6 +75,9 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
   const comboValue = document.getElementById("comboValue");
   const comboCard = document.getElementById("comboCard");
   const sizeValue = document.getElementById("sizeValue");
+  const scoreLabel = document.getElementById("scoreLabel");
+  const comboLabel = document.getElementById("comboLabel");
+  const sizeLabel = document.getElementById("sizeLabel");
   const skillSlots = {
     dash: document.querySelector('[data-skill="dash"]'),
     ability: document.querySelector('[data-skill="ability"]'),
@@ -94,6 +97,35 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     shockwaveCount: document.getElementById("shockwaveCount"),
     shockwaveProgress: document.getElementById("shockwaveProgress"),
     shockwaveText: document.getElementById("shockwaveSkillText"),
+  };
+  const gameShell = document.querySelector(".game-shell");
+  const skillDock = document.getElementById("skillDock");
+  const skillDockP2 = skillDock.cloneNode(true);
+  skillDockP2.id = "skillDockP2";
+  skillDockP2.classList.add("skill-dock-mirror");
+  skillDockP2.setAttribute("aria-hidden", "true");
+  skillDockP2.hidden = true;
+  skillDockP2.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
+  gameShell.append(skillDockP2);
+  const skillSlotsP2 = {
+    dash: skillDockP2.querySelector('[data-skill="dash"]'),
+    ability: skillDockP2.querySelector('[data-skill="ability"]'),
+    stealth: skillDockP2.querySelector('[data-skill="stealth"]'),
+    shockwave: skillDockP2.querySelector('[data-skill="shockwave"]'),
+  };
+  const skillUiP2 = {
+    dashCount: skillSlotsP2.dash.querySelector(".skill-count"),
+    dashProgress: skillSlotsP2.dash.querySelector(".skill-progress i"),
+    dashText: skillSlotsP2.dash.querySelector(".skill-cost"),
+    abilityCount: skillSlotsP2.ability.querySelector(".skill-count"),
+    abilityProgress: skillSlotsP2.ability.querySelector(".skill-progress i"),
+    abilityText: skillSlotsP2.ability.querySelector(".skill-cost"),
+    stealthCount: skillSlotsP2.stealth.querySelector(".skill-count"),
+    stealthProgress: skillSlotsP2.stealth.querySelector(".skill-progress i"),
+    stealthText: skillSlotsP2.stealth.querySelector(".skill-cost"),
+    shockwaveCount: skillSlotsP2.shockwave.querySelector(".skill-count"),
+    shockwaveProgress: skillSlotsP2.shockwave.querySelector(".skill-progress i"),
+    shockwaveText: skillSlotsP2.shockwave.querySelector(".skill-cost"),
   };
   const connectionPill = document.getElementById("connectionPill");
   const connectionText = document.getElementById("connectionText");
@@ -178,13 +210,27 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       this.context = null;
       this.muted = false;
       this.lastEvent = "";
+      this.masterGain = null;
+      this.compressor = null;
     }
 
     unlock() {
       if (this.muted) return;
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return;
-      if (!this.context) this.context = new AudioContextClass();
+      if (!this.context) {
+        this.context = new AudioContextClass();
+        this.masterGain = this.context.createGain();
+        this.compressor = this.context.createDynamicsCompressor();
+        this.masterGain.gain.value = 0.88;
+        this.compressor.threshold.value = -16;
+        this.compressor.knee.value = 18;
+        this.compressor.ratio.value = 7;
+        this.compressor.attack.value = 0.003;
+        this.compressor.release.value = 0.2;
+        this.masterGain.connect(this.compressor);
+        this.compressor.connect(this.context.destination);
+      }
       if (this.context.state === "suspended") {
         this.context.resume().catch(() => {});
       }
@@ -201,6 +247,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       const start = this.context.currentTime + delay;
       const oscillator = this.context.createOscillator();
       const gain = this.context.createGain();
+      const boostedVolume = clamp(volume * 5.2, 0.04, 0.34);
       oscillator.type = type;
       oscillator.frequency.setValueAtTime(frequency, start);
       oscillator.frequency.exponentialRampToValueAtTime(
@@ -208,10 +255,10 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
         start + duration,
       );
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(volume, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(boostedVolume, start + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
       oscillator.connect(gain);
-      gain.connect(this.context.destination);
+      gain.connect(this.masterGain);
       oscillator.start(start);
       oscillator.stop(start + duration + 0.02);
     }
@@ -652,7 +699,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
   }
 
   const audio = new AudioEngine();
-  const backgroundMusic = new LocalLoopMusic("/audio/music/foxlight/foxlight-loop.wav", 0.14);
+  const backgroundMusic = new LocalLoopMusic("/audio/music/foxlight/foxlight-loop.wav", 0.24);
   const input = new InputController({
     padSlot: 0,
     layout: "hybrid",
@@ -755,18 +802,39 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
 
   input.onPadChange = updateConnection;
 
-  function setScore(nextScore) {
-    game.score = nextScore;
-    scoreValue.textContent = String(game.score);
+  function setScore(player, nextScore) {
+    player.score = Math.max(0, nextScore);
+    if (player === game.player) game.score = player.score;
+    updatePlayerStatusUi();
     updateSkillDock(true);
   }
 
-  function updateComboUi() {
-    comboValue.textContent = `×${game.combo}`;
-    comboCard.classList.toggle("is-hot", game.comboTimer > 0 && game.combo > 1);
+  function updatePlayerStatusUi() {
+    if (game.player2) {
+      scoreLabel.textContent = "得分 P1/P2";
+      comboLabel.textContent = "连击 P1/P2";
+      sizeLabel.textContent = "体型 P1/P2";
+      scoreValue.textContent = `${game.player.score} / ${game.player2.score}`;
+      comboValue.textContent = `${game.player.combo} / ${game.player2.combo}`;
+      comboCard.classList.toggle(
+        "is-hot",
+        game.player.combo > 1 || game.player2.combo > 1,
+      );
+    } else {
+      scoreLabel.textContent = "得分";
+      comboLabel.textContent = "连击";
+      sizeLabel.textContent = "体型";
+      scoreValue.textContent = String(game.player?.score || 0);
+      comboValue.textContent = `×${game.player?.combo || 1}`;
+      comboCard.classList.toggle(
+        "is-hot",
+        (game.player?.comboTimer || 0) > 0 &&
+          (game.player?.combo || 1) > 1,
+      );
+    }
   }
 
-  function updateSkillDock(force = false) {
+  function updateSkillDockLegacy(force = false) {
     const skillOwner = game.player;
     const dashCooldown = skillOwner?.dashCooldown || 0;
     const stealthCooldown = skillOwner?.skillCooldowns.stealth || 0;
@@ -957,6 +1025,150 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
         : "180 积分 · 强力瞬发震退";
   }
 
+  function updateSkillDockForPlayer(player, slots, ui, force = false) {
+    if (!player) return;
+    const dashCooldown = player.dashCooldown || 0;
+    const stealthCooldown = player.skillCooldowns.stealth || 0;
+    const shockwaveCooldown = player.skillCooldowns.shockwave || 0;
+    const stealthCharges = Math.min(
+      9,
+      Math.floor(player.score / STEALTH_COST),
+    );
+    const shockwaveCharges = Math.min(
+      9,
+      Math.floor(player.score / SHOCKWAVE_COST),
+    );
+    const casting = player.casting;
+    const storedDefinition = player.ability
+      ? ABILITY_TYPES[player.ability]
+      : null;
+    const activeDefinition = player.activeAbility
+      ? ABILITY_TYPES[player.activeAbility.type]
+      : null;
+
+    const dashReady = dashCooldown <= 0 && !casting;
+    const abilityReady = Boolean(storedDefinition) && !casting;
+    const stealthReady =
+      stealthCharges > 0 && stealthCooldown <= 0 && !casting;
+    const shockwaveReady =
+      shockwaveCharges > 0 && shockwaveCooldown <= 0 && !casting;
+
+    slots.dash.classList.toggle("is-ready", dashReady);
+    slots.dash.classList.toggle("is-cooling", !dashReady && !casting);
+    slots.dash.classList.toggle("is-casting", casting?.skill === "dash");
+    ui.dashCount.textContent = dashReady ? "1" : "0";
+    ui.dashProgress.style.width = dashReady
+      ? "100%"
+      : `${clamp(1 - dashCooldown / 1.2, 0, 1) * 100}%`;
+    ui.dashText.textContent = casting
+      ? "动作锁定"
+      : dashReady
+        ? "免费"
+        : `冷却 ${dashCooldown.toFixed(1)}s`;
+
+    slots.ability.classList.toggle("is-ready", abilityReady);
+    slots.ability.classList.toggle(
+      "is-cooling",
+      Boolean(player.activeAbility) && !abilityReady,
+    );
+    slots.ability.classList.toggle(
+      "is-casting",
+      casting?.skill === "ability",
+    );
+    ui.abilityCount.textContent = player.ability ? "1" : "0";
+    if (casting?.skill === "ability") {
+      const definition = ABILITY_TYPES[casting.type];
+      ui.abilityText.textContent = `${definition.shortName} 施法`;
+      ui.abilityProgress.style.width =
+        `${clamp(casting.elapsed / casting.duration, 0, 1) * 100}%`;
+    } else if (activeDefinition) {
+      ui.abilityText.textContent =
+        `${activeDefinition.shortName} ${Math.max(0, Math.ceil(player.activeAbility.remaining))}s`;
+      ui.abilityProgress.style.width =
+        `${clamp(player.activeAbility.remaining / player.activeAbility.duration, 0, 1) * 100}%`;
+    } else if (storedDefinition) {
+      ui.abilityText.textContent = storedDefinition.shortName;
+      ui.abilityProgress.style.width = "100%";
+    } else {
+      ui.abilityText.textContent = "需要道具";
+      ui.abilityProgress.style.width = "0%";
+    }
+
+    slots.stealth.classList.toggle("is-ready", stealthReady);
+    slots.stealth.classList.toggle(
+      "is-cooling",
+      stealthCooldown > 0 || Boolean(casting),
+    );
+    slots.stealth.classList.toggle(
+      "is-casting",
+      casting?.skill === "stealth",
+    );
+    ui.stealthCount.textContent = String(stealthCharges);
+    ui.stealthProgress.style.width =
+      casting?.skill === "stealth"
+        ? `${clamp(casting.elapsed / casting.duration, 0, 1) * 100}%`
+        : `${clamp((player.score % STEALTH_COST) / STEALTH_COST, 0, 1) * 100}%`;
+    ui.stealthText.textContent =
+      casting?.skill === "stealth"
+        ? "施法"
+        : stealthCooldown > 0
+          ? `60 · ${stealthCooldown.toFixed(1)}s`
+          : player.stealthTimer > 0
+            ? `隐身 ${player.stealthTimer.toFixed(1)}s`
+            : "60 · 5秒";
+
+    slots.shockwave.classList.toggle("is-ready", shockwaveReady);
+    slots.shockwave.classList.toggle(
+      "is-cooling",
+      shockwaveCooldown > 0 || Boolean(casting),
+    );
+    slots.shockwave.classList.toggle(
+      "is-casting",
+      casting?.skill === "shockwave",
+    );
+    ui.shockwaveCount.textContent = String(shockwaveCharges);
+    ui.shockwaveProgress.style.width =
+      casting?.skill === "shockwave"
+        ? `${clamp(casting.elapsed / casting.duration, 0, 1) * 100}%`
+        : `${clamp((player.score % SHOCKWAVE_COST) / SHOCKWAVE_COST, 0, 1) * 100}%`;
+    ui.shockwaveText.textContent =
+      shockwaveCooldown > 0
+        ? `180 · ${shockwaveCooldown.toFixed(1)}s`
+        : "180 · 瞬发";
+  }
+
+  function updateSkillDock(force = false) {
+    const signature = getPlayablePlayers()
+      .map((player) =>
+        [
+          player.id,
+          player.score,
+          player.dashCooldown.toFixed(2),
+          player.ability || "",
+          player.activeAbility?.type || "",
+          player.activeAbility?.remaining.toFixed(1) || "",
+          player.casting?.skill || "",
+          player.casting?.elapsed.toFixed(2) || "",
+          player.skillCooldowns.stealth.toFixed(2),
+          player.skillCooldowns.shockwave.toFixed(2),
+          player.stealthTimer.toFixed(2),
+        ].join(","),
+      )
+      .join("|");
+    if (!force && signature === skillUiSignature) return;
+    skillUiSignature = signature;
+    updateSkillDockForPlayer(game.player, skillSlots, skillUi, force);
+    skillDockP2.hidden = !game.player2;
+    if (game.player2) {
+      updateSkillDockForPlayer(
+        game.player2,
+        skillSlotsP2,
+        skillUiP2,
+        force,
+      );
+    }
+  }
+
   function showToast(message, duration = 1200) {
     toast.textContent = message;
     toast.classList.add("is-visible");
@@ -984,6 +1196,9 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       vx: 0,
       vy: 0,
       radius: PLAYER_BASE_RADIUS,
+      score: 0,
+      combo: 1,
+      comboTimer: 0,
       facing: 0,
       tailPhase: 0,
       dashTimer: 0,
@@ -1343,9 +1558,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
   }
 
   function resetRound() {
-    setScore(0);
-    game.combo = 1;
-    game.comboTimer = 0;
+    game.score = 0;
     game.elapsed = 0;
     game.difficulty = 1;
     game.spawnTimer = 3.5;
@@ -1384,7 +1597,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     spawnHazard(true);
     spawnHazard(true);
     spawnHazard(true);
-    updateComboUi();
+    updatePlayerStatusUi();
     updateSkillDock(true);
     updateHudVisibility(true);
   }
@@ -1562,17 +1775,17 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
   function collectStar(index, player) {
     const star = game.stars[index];
     game.stars.splice(index, 1);
-    game.combo = game.comboTimer > 0 ? Math.min(5, game.combo + 1) : 1;
-    game.comboTimer = 2.4;
-    const earned = 10 * game.combo;
-    setScore(game.score + earned);
+    player.combo =
+      player.comboTimer > 0 ? Math.min(5, player.combo + 1) : 1;
+    player.comboTimer = 2.4;
+    const earned = 10 * player.combo;
+    setScore(player, player.score + earned);
     growPlayer(player, STAR_GROWTH);
-    updateComboUi();
-    audio.score(game.combo);
+    audio.score(player.combo);
     inputForPlayer(player).rumble(35, 0.04, 0.14);
     burst(star.x, star.y, COLORS.gold, 13, 115);
     addFloatingText(star.x, star.y - 20, `+${earned}`);
-    if (game.combo > 1) showToast(`星光连击 ×${game.combo}`, 900);
+    if (player.combo > 1) showToast(`星光连击 ×${player.combo}`, 900);
     spawnStar();
   }
 
@@ -1589,8 +1802,8 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     hazard.grazeReady = false;
     hazard.grazeReset = 1.5;
     hazard.flash = 0.25;
-    const earned = 25 * game.combo;
-    setScore(game.score + earned);
+    const earned = 25 * player.combo;
+    setScore(player, player.score + earned);
     audio.brave();
     inputForPlayer(player).rumble(80, 0.08, 0.28);
     burst(hazard.x, hazard.y, COLORS.mint, 16, 135);
@@ -1649,11 +1862,11 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       denySkill(`隐身冷却 ${caster.skillCooldowns.stealth.toFixed(1)} 秒`, inputCtl);
       return;
     }
-    if (game.score < STEALTH_COST) {
+    if (caster.score < STEALTH_COST) {
       denySkill(`隐身需要 ${STEALTH_COST} 积分`, inputCtl);
       return;
     }
-    setScore(game.score - STEALTH_COST);
+    setScore(caster, caster.score - STEALTH_COST);
     caster.skillCooldowns.stealth = STEALTH_COOLDOWN;
     caster.casting = {
       skill: "stealth",
@@ -1679,12 +1892,12 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       );
       return;
     }
-    if (game.score < SHOCKWAVE_COST) {
+    if (caster.score < SHOCKWAVE_COST) {
       denySkill(`震退需要 ${SHOCKWAVE_COST} 积分`, inputCtl);
       return;
     }
 
-    setScore(game.score - SHOCKWAVE_COST);
+    setScore(caster, caster.score - SHOCKWAVE_COST);
     caster.skillCooldowns.shockwave = SHOCKWAVE_COOLDOWN;
     updateSkillDock(true);
     executeShockwave(caster, inputCtl);
@@ -2115,10 +2328,9 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     const growth = Math.min(3.2, bot.radius * 0.18);
     growPlayer(player, growth);
     const earned = 55 + Math.round(bot.radius * 2.2);
-    setScore(game.score + earned);
-    game.combo = Math.min(5, game.combo + 1);
-    game.comboTimer = 2.4;
-    updateComboUi();
+    setScore(player, player.score + earned);
+    player.combo = Math.min(5, player.combo + 1);
+    player.comboTimer = 2.4;
     bot.respawnTimer = 2.6;
     bot.spawnShieldTimer = 0;
     audio.brave();
@@ -2614,13 +2826,13 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
 
     game.elapsed += dt;
     game.shake = Math.max(0, game.shake - dt * 2.5);
-    if (game.comboTimer > 0) {
-      game.comboTimer = Math.max(0, game.comboTimer - dt);
-      if (game.comboTimer === 0) {
-        game.combo = 1;
-        updateComboUi();
+    for (const player of getPlayablePlayers()) {
+      if (player.comboTimer > 0) {
+        player.comboTimer = Math.max(0, player.comboTimer - dt);
+        if (player.comboTimer === 0) player.combo = 1;
       }
     }
+    updatePlayerStatusUi();
 
     updatePlayer(game.player, input, dt);
     if (game.player2) updatePlayer(game.player2, input2, dt);
@@ -3562,14 +3774,14 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     );
     ctx.restore();
 
-    if (game.combo > 1) {
+    if (player.combo > 1) {
       ctx.save();
       ctx.fillStyle = COLORS.gold;
       ctx.shadowColor = COLORS.gold;
       ctx.shadowBlur = 12;
       ctx.font = "800 14px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(`×${game.combo}`, player.x, player.y - 27);
+      ctx.fillText(`×${player.combo}`, player.x, player.y - 27);
       ctx.restore();
     }
   }
@@ -3787,7 +3999,13 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
   const devHooks = import.meta.env.DEV
     ? {
         setScoreForTest(value) {
-          setScore(Math.max(0, Math.round(Number(value) || 0)));
+          const next = Math.max(0, Math.round(Number(value) || 0));
+          for (const player of getPlayablePlayers()) setScore(player, next);
+        },
+        setScoreForPlayerForTest(playerNumber, value) {
+          const player =
+            playerNumber === 2 && game.player2 ? game.player2 : game.player;
+          setScore(player, Math.max(0, Math.round(Number(value) || 0)));
         },
         grantAbilityForTest(type, playerNumber = 1) {
           if (!Object.hasOwn(ABILITY_TYPES, type)) return false;
@@ -3884,9 +4102,9 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       splitScreen: game.splitScreen,
       lobbySelected: game.lobbySelected,
       lobbyWaiting: game.lobbyWaiting,
-      score: game.score,
+      score: game.player?.score || 0,
       best: game.best,
-      combo: game.combo,
+      combo: game.player?.combo || 1,
       difficulty: Number(game.difficulty.toFixed(2)),
       world: {
         width: WORLD_WIDTH,
@@ -3962,6 +4180,8 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
               game.player.spawnShieldTimer.toFixed(3),
             ),
             respawnTimer: Number(game.player.respawnTimer.toFixed(3)),
+            score: game.player.score,
+            combo: game.player.combo,
             ability: game.player.ability,
             activeAbility: game.player.activeAbility?.type || null,
             casting: game.player.casting?.skill || null,
@@ -3985,6 +4205,8 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
               game.player2.spawnShieldTimer.toFixed(3),
             ),
             respawnTimer: Number(game.player2.respawnTimer.toFixed(3)),
+            score: game.player2.score,
+            combo: game.player2.combo,
             dashCooldown: Number(game.player2.dashCooldown.toFixed(3)),
             stealthTimer: Number(game.player2.stealthTimer.toFixed(3)),
             ability: game.player2.ability,

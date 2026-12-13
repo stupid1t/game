@@ -94,22 +94,6 @@ canvas:focus-visible {
   aspect-ratio: auto;
 }
 
-.game-page:fullscreen .skill-dock {
-  position: absolute;
-  z-index: 8;
-  bottom: 14px;
-  left: 50%;
-  width: min(96vw, 1300px);
-  margin: 0;
-  transform: translateX(-50%);
-}
-
-.game-page:fullscreen .skill-slot {
-  min-height: 60px;
-  background: rgba(5, 20, 28, 0.78);
-  backdrop-filter: blur(16px);
-}
-
 .topbar {
   display: flex;
   align-items: center;
@@ -602,21 +586,33 @@ kbd {
 }
 
 .skill-dock {
+  position: absolute;
+  z-index: 5;
+  top: clamp(78px, 10vh, 96px);
+  left: clamp(12px, 1.5vw, 20px);
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 12px;
+  width: auto;
+  grid-template-columns: repeat(4, 82px);
+  gap: 5px;
+  margin: 0;
+  pointer-events: none;
+}
+
+.skill-dock-mirror {
+  right: auto;
+  left: calc(50% + clamp(12px, 1.5vw, 20px));
 }
 
 .skill-slot {
   --skill-accent: rgba(255, 241, 210, 0.62);
   position: relative;
   display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) 28px;
+  width: 82px;
+  min-height: 62px;
+  grid-template-columns: 28px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
-  min-height: 72px;
-  padding: 10px 10px 14px;
+  gap: 5px;
+  padding: 7px 5px 11px;
   overflow: hidden;
   border: 1px solid rgba(255, 241, 210, 0.12);
   border-radius: 16px;
@@ -714,14 +710,14 @@ kbd {
 
 .skill-key {
   display: grid;
-  width: 42px;
-  height: 42px;
+  width: 28px;
+  height: 28px;
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--skill-accent) 48%, transparent);
-  border-radius: 13px;
+  border-radius: 9px;
   color: var(--skill-accent);
   background: rgba(255, 255, 255, 0.045);
-  font-size: 1rem;
+  font-size: 0.78rem;
   font-weight: 900;
 }
 
@@ -745,13 +741,13 @@ kbd {
 
 .skill-copy strong {
   color: var(--cream);
-  font-size: 0.86rem;
+  font-size: 0.66rem;
 }
 
 .skill-copy small {
-  margin-top: 3px;
+  margin-top: 1px;
   color: rgba(255, 241, 210, 0.48);
-  font-size: 0.66rem;
+  font-size: 0.5rem;
 }
 
 .skill-slot.is-ready .skill-copy small {
@@ -760,13 +756,16 @@ kbd {
 
 .skill-count {
   display: grid;
-  width: 26px;
-  height: 26px;
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 20px;
+  height: 20px;
   place-items: center;
   border-radius: 50%;
   color: rgba(255, 241, 210, 0.72);
   background: rgba(255, 255, 255, 0.07);
-  font-size: 0.76rem;
+  font-size: 0.62rem;
   font-variant-numeric: tabular-nums;
   font-weight: 900;
 }
@@ -778,10 +777,10 @@ kbd {
 
 .skill-progress {
   position: absolute;
-  right: 8px;
-  bottom: 7px;
-  left: 8px;
-  height: 4px;
+  right: 5px;
+  bottom: 5px;
+  left: 5px;
+  height: 3px;
   overflow: hidden;
   border-radius: 999px;
   background: rgba(255, 241, 210, 0.08);
@@ -1000,32 +999,40 @@ kbd {
   }
 
   .skill-dock {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    top: 68px;
+    left: 8px;
+    grid-template-columns: repeat(2, 60px);
     gap: 8px;
-    margin-top: 9px;
+    margin: 0;
+  }
+
+  .skill-dock-mirror {
+    right: auto;
+    left: calc(50% + 8px);
   }
 
   .skill-slot {
-    min-height: 65px;
-    grid-template-columns: 36px minmax(0, 1fr) 25px;
-    gap: 8px;
-    padding: 8px 8px 12px;
+    width: 60px;
+    min-height: 56px;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 4px;
+    padding: 6px 5px 10px;
     border-radius: 14px;
   }
 
   .skill-key {
-    width: 36px;
-    height: 36px;
-    border-radius: 11px;
-    font-size: 0.88rem;
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    font-size: 0.68rem;
   }
 
   .skill-copy strong {
-    font-size: 0.78rem;
+    font-size: 0.6rem;
   }
 
   .skill-copy small {
-    font-size: 0.61rem;
+    font-size: 0.46rem;
   }
 
   .overlay {
@@ -1138,11 +1145,16 @@ kbd {
 .game-page.immersive-mode .skill-dock {
   position: absolute;
   z-index: 8;
-  bottom: 12px;
-  left: 50%;
-  width: min(96vw, 1300px);
+  top: 96px;
+  bottom: auto;
+  left: 20px;
+  width: auto;
   margin: 0;
-  transform: translateX(-50%);
+  transform: none;
+}
+.game-page.immersive-mode .skill-dock-mirror {
+  right: auto;
+  left: calc(50% + 20px);
 }
 
 /* TV-readable typography in immersive mode. */

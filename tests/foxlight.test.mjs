@@ -97,6 +97,22 @@ try {
   assert.ok(Math.max(...started.botSizes) > 100, "world should include a giant AI player");
   assert.equal(started.items, 9);
   await page.evaluate(() => {
+    window.__foxGame.setScoreForPlayerForTest(1, 240);
+    window.__foxGame.setScoreForPlayerForTest(2, 120);
+  });
+  const independentScores = await page.evaluate(() => window.__foxGame.getState());
+  assert.equal(independentScores.player.score, 240);
+  assert.equal(independentScores.player2.score, 120);
+  assert.equal(await page.locator("#skillDockP2").isVisible(), true);
+  assert.equal(
+    await page.locator("#skillDock [data-skill='stealth'] .skill-count").textContent(),
+    "4",
+  );
+  assert.equal(
+    await page.locator("#skillDockP2 [data-skill='stealth'] .skill-count").textContent(),
+    "2",
+  );
+  await page.evaluate(() => {
     window.__mockPad.axes[0] = 1;
     window.__mockPad2.axes[0] = -1;
   });

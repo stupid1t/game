@@ -218,13 +218,13 @@ try {
   assert.ok((await page.evaluate(() => window.__foxGame.getState().difficulty)) > 4);
   await page.evaluate(() => window.__foxGame.setElapsedForTest(0));
   assert.equal(await page.locator("#minimapCanvas").count(), 1);
-  assert.equal(await page.locator(".skill-slot").count(), 4);
+  assert.equal(await page.locator("#skillDock .skill-slot").count(), 4);
   assert.equal(
-    await page.locator('[data-skill="dash"] .skill-copy small').textContent(),
+    await page.locator('#skillDock [data-skill="dash"] .skill-copy small').textContent(),
     "免费"
   );
   assert.equal(
-    await page.locator('[data-skill="dash"] .skill-count').textContent(),
+    await page.locator('#skillDock [data-skill="dash"] .skill-count').textContent(),
     "1"
   );
   const beforePosition = await page.evaluate(() => {
@@ -281,9 +281,9 @@ try {
   );
 
   await page.evaluate(() => window.__foxGame.grantAbilityForTest("shield"));
-  assert.ok(await page.locator('[data-skill="ability"]').evaluate((node) => node.classList.contains("is-ready")));
+  assert.ok(await page.locator('#skillDock [data-skill="ability"]').evaluate((node) => node.classList.contains("is-ready")));
   assert.equal(
-    await page.locator('[data-skill="ability"] .skill-count').textContent(),
+    await page.locator('#skillDock [data-skill="ability"] .skill-count').textContent(),
     "1"
   );
   await pressPadButton(0);
@@ -307,7 +307,7 @@ try {
 
   await page.evaluate(() => window.__foxGame.setScoreForTest(300));
   assert.equal(
-    await page.locator('[data-skill="stealth"] .skill-count').textContent(),
+    await page.locator('#skillDock [data-skill="stealth"] .skill-count').textContent(),
     "5"
   );
   await pressPadButton(1);
@@ -333,22 +333,22 @@ try {
     "B stealth should vibrate"
   );
   assert.equal(
-    await page.locator('[data-skill="stealth"] .skill-count').textContent(),
+    await page.locator('#skillDock [data-skill="stealth"] .skill-count').textContent(),
     "4"
   );
-  assert.ok(await page.locator('[data-skill="stealth"]').evaluate((node) => node.classList.contains("is-cooling")));
+  assert.ok(await page.locator('#skillDock [data-skill="stealth"]').evaluate((node) => node.classList.contains("is-cooling")));
   assert.match(
-    await page.locator('[data-skill="stealth"]').evaluate((node) => getComputedStyle(node).filter),
+    await page.locator('#skillDock [data-skill="stealth"]').evaluate((node) => getComputedStyle(node).filter),
     /grayscale\(1\)/
   );
 
   await page.evaluate(() => window.__foxGame.setScoreForTest(300));
   assert.equal(
-    await page.locator('[data-skill="shockwave"] .skill-count').textContent(),
+    await page.locator('#skillDock [data-skill="shockwave"] .skill-count').textContent(),
     "1"
   );
   assert.match(
-    await page.locator('[data-skill="shockwave"]').evaluate((node) => getComputedStyle(node).animationName),
+    await page.locator('#skillDock [data-skill="shockwave"]').evaluate((node) => getComputedStyle(node).animationName),
     /skill-ready-flash/
   );
   let shockwaveStarted = false;
@@ -383,7 +383,7 @@ try {
     assert.equal(shockwaveState.lastSound, "shockwave");
     assert.ok(shockwaveState.skillCooldowns.shockwave > 0);
     assert.equal(
-      await page.locator('[data-skill="shockwave"] .skill-count').textContent(),
+      await page.locator('#skillDock [data-skill="shockwave"] .skill-count').textContent(),
       "0"
     );
   }

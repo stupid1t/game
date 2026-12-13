@@ -49,15 +49,15 @@
         <div class="hud" aria-label="游戏状态">
           <div class="hud-group">
             <div class="hud-card">
-              <span class="hud-label">得分</span>
+              <span class="hud-label" id="scoreLabel">得分</span>
               <strong class="hud-value" id="scoreValue">0</strong>
             </div>
             <div class="hud-card combo-card" id="comboCard">
-              <span class="hud-label">连击</span>
+              <span class="hud-label" id="comboLabel">连击</span>
               <strong class="hud-value" id="comboValue">×1</strong>
             </div>
             <div class="hud-card size-card">
-              <span class="hud-label">体型</span>
+              <span class="hud-label" id="sizeLabel">体型</span>
               <strong class="hud-value" id="sizeValue">17</strong>
             </div>
           </div>
@@ -70,6 +70,45 @@
           <canvas id="minimapCanvas" width="188" height="130"></canvas>
           <span>星图</span>
         </aside>
+
+        <section class="skill-dock" id="skillDock" aria-label="技能状态">
+          <article class="skill-slot dash-skill" data-skill="dash">
+            <span class="skill-key">X</span>
+            <div class="skill-copy">
+              <strong>冲刺</strong>
+              <small class="skill-cost" id="dashSkillText">免费</small>
+            </div>
+            <span class="skill-count" id="dashCount" aria-label="可释放次数">1</span>
+            <span class="skill-progress" aria-hidden="true"><i id="dashProgress"></i></span>
+          </article>
+          <article class="skill-slot ability-skill" data-skill="ability">
+            <span class="skill-key">A</span>
+            <div class="skill-copy">
+              <strong>能力</strong>
+              <small class="skill-cost" id="abilitySkillText">需要道具</small>
+            </div>
+            <span class="skill-count" id="abilityCount" aria-label="可释放次数">0</span>
+            <span class="skill-progress" aria-hidden="true"><i id="abilityProgress"></i></span>
+          </article>
+          <article class="skill-slot stealth-skill" data-skill="stealth">
+            <span class="skill-key">B</span>
+            <div class="skill-copy">
+              <strong>隐身</strong>
+              <small class="skill-cost" id="stealthSkillText">60 积分 · 5 秒</small>
+            </div>
+            <span class="skill-count" id="stealthCount" aria-label="可释放次数">0</span>
+            <span class="skill-progress" aria-hidden="true"><i id="stealthProgress"></i></span>
+          </article>
+          <article class="skill-slot shockwave-skill" data-skill="shockwave">
+            <span class="skill-key">Y</span>
+            <div class="skill-copy">
+              <strong>震退</strong>
+              <small class="skill-cost" id="shockwaveSkillText">180 积分</small>
+            </div>
+            <span class="skill-count" id="shockwaveCount" aria-label="可释放次数">0</span>
+            <span class="skill-progress" aria-hidden="true"><i id="shockwaveProgress"></i></span>
+          </article>
+        </section>
 
         <div class="overlay" id="startOverlay">
           <div class="overlay-card start-card">
@@ -157,56 +196,6 @@
             </button>
           </div>
         </div>
-      </section>
-
-      <section class="skill-dock" id="skillDock" aria-label="技能状态">
-        <article class="skill-slot dash-skill" data-skill="dash">
-          <span class="skill-key">X</span>
-          <div class="skill-copy">
-            <strong>冲刺</strong>
-            <small class="skill-cost" id="dashSkillText">免费</small>
-          </div>
-          <span class="skill-count" id="dashCount" aria-label="可释放次数">1</span>
-          <span class="skill-progress" aria-hidden="true">
-            <i id="dashProgress"></i>
-          </span>
-        </article>
-
-        <article class="skill-slot ability-skill" data-skill="ability">
-          <span class="skill-key">A</span>
-          <div class="skill-copy">
-            <strong>道具能力</strong>
-            <small class="skill-cost" id="abilitySkillText">需要道具</small>
-          </div>
-          <span class="skill-count" id="abilityCount" aria-label="可释放次数">0</span>
-          <span class="skill-progress" aria-hidden="true">
-            <i id="abilityProgress"></i>
-          </span>
-        </article>
-
-        <article class="skill-slot stealth-skill" data-skill="stealth">
-          <span class="skill-key">B</span>
-          <div class="skill-copy">
-            <strong>隐身</strong>
-            <small class="skill-cost" id="stealthSkillText">60 积分 · 隐身 5 秒</small>
-          </div>
-          <span class="skill-count" id="stealthCount" aria-label="可释放次数">0</span>
-          <span class="skill-progress" aria-hidden="true">
-            <i id="stealthProgress"></i>
-          </span>
-        </article>
-
-        <article class="skill-slot shockwave-skill" data-skill="shockwave">
-          <span class="skill-key">Y</span>
-          <div class="skill-copy">
-            <strong>强力震退</strong>
-            <small class="skill-cost" id="shockwaveSkillText">180 积分</small>
-          </div>
-          <span class="skill-count" id="shockwaveCount" aria-label="可释放次数">0</span>
-          <span class="skill-progress" aria-hidden="true">
-            <i id="shockwaveProgress"></i>
-          </span>
-        </article>
       </section>
 
       <footer class="footer-help">
