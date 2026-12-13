@@ -246,6 +246,7 @@ import { PULSE_MAZE_VOICE_LINES } from "/src/games/pulse-maze/voice-lines.js";
         "Space",
         "Enter", "KeyP",
         "KeyM",
+        "KeyV",
         "Tab",
       ]);
       this.bindEvents();
@@ -367,6 +368,7 @@ import { PULSE_MAZE_VOICE_LINES } from "/src/games/pulse-maze/voice-lines.js";
         cameraY: 0,
         zoomAxis: 0,
         mapOverview: false,
+        resetView: false,
         confirm: false,
         pause: false,
         connected: false,
@@ -388,6 +390,7 @@ import { PULSE_MAZE_VOICE_LINES } from "/src/games/pulse-maze/voice-lines.js";
         cameraY,
         zoomAxis: clamp(rightTrigger - leftTrigger, -1, 1),
         mapOverview: pressed(5),
+        resetView: pressed(4),
         confirm: pressed(0),
         pause: pressed(9),
         connected: true,
@@ -412,6 +415,7 @@ import { PULSE_MAZE_VOICE_LINES } from "/src/games/pulse-maze/voice-lines.js";
         zoomAxis: pad.zoomAxis,
         mapOverview:
           pad.mapOverview || this.keys.has("KeyM") || this.keys.has("Tab"),
+        resetView: pad.resetView || this.keys.has("KeyV"),
         confirm: this.keys.has("Space") || this.keys.has("Enter") || pad.confirm,
         pause:
           this.keys.has("KeyP") || pad.pause,
@@ -530,6 +534,8 @@ import { PULSE_MAZE_VOICE_LINES } from "/src/games/pulse-maze/voice-lines.js";
       overview: false,
       adjustable: false,
       lastNoticeAt: 0,
+      freeX: 0,
+      freeY: 0,
     },
   };
 
@@ -1147,6 +1153,9 @@ import { PULSE_MAZE_VOICE_LINES } from "/src/games/pulse-maze/voice-lines.js";
     game.camera.preferredScale =
       game.playMode === "maze" ? PURE_DEFAULT_CAMERA_SCALE : 1;
     game.camera.adjustable = false;
+    game.camera.overview = false;
+    game.camera.freeX = 0;
+    game.camera.freeY = 0;
     game.camera.initialized = false;
     game.mode = "playing";
 
@@ -1643,7 +1652,6 @@ import { PULSE_MAZE_VOICE_LINES } from "/src/games/pulse-maze/voice-lines.js";
 
   function updateCamera(dt) {
     const inputState = input.current;
-    game.camera.overview = Boolean(inputState.mapOverview);
     game.camera.adjustable =
       game.playMode === "maze" &&
       game.wallBlocks >= CAMERA_CONTROL_WALL_THRESHOLD;
@@ -1695,7 +1703,18 @@ import { PULSE_MAZE_VOICE_LINES } from "/src/games/pulse-maze/voice-lines.js";
     const worldHeight = game.height * cellSize;
     const playerX = (game.player.visualX + 0.5) * cellSize;
     const playerY = (game.player.visualY + 0.5) * cellSize;
-    const panDistance = 175;
+    if (Math.abs(inputState.cameraX || 0) > 0.01 || Math.abs(inputState.cameraY || 0) > 0.01) {
+      game.camera.freeX = clamp(
+        game.camera.freeX + (inputState.cameraX || 0) * dt * 310,
+        -420,
+        420,
+      );
+      game.camera.freeY = clamp(
+        game.camera.freeY + (inputState.cameraY || 0) * dt * 310,
+        -320,
+        320,
+      );
+    }
     const playerCameraX =
       worldWidth <= VIEW_WIDTH
         ? worldWidth / 2
@@ -1708,7 +1727,8 @@ import { PULSE_MAZE_VOICE_LINES } from "/src/games/pulse-maze/voice-lines.js";
       worldWidth <= VIEW_WIDTH
         ? worldWidth / 2
         : clamp(
-            playerCameraX + (inputState.cameraX || 0) * panDistance,
+            playerCameraX + game.camera.freeX,
+            // The offset is stored, so releasing the stick keeps this framing.
             VIEW_WIDTH / 2,
             worldWidth - VIEW_WIDTH / 2,
           );
@@ -1716,7 +1736,7 @@ import { PULSE_MAZE_VOICE_LINES } from "/src/games/pulse-maze/voice-lines.js";
       worldHeight <= VIEW_HEIGHT
         ? worldHeight / 2
         : clamp(
-            playerCameraY + (inputState.cameraY || 0) * panDistance,
+            playerCameraY + game.camera.freeY,
             VIEW_HEIGHT / 2,
             worldHeight - VIEW_HEIGHT / 2,
           );
@@ -2219,6 +2239,23 @@ import { PULSE_MAZE_VOICE_LINES } from "/src/games/pulse-maze/voice-lines.js";
     drawDangerVignette(now);
   }
 
+  function setGlobalView() {
+    if (game.camera.overview) return;
+    game.camera.overview = true;
+    setToast("全局视角 · 按 LB 还原", 1200);
+  }
+
+  function resetCameraView() {
+    game.camera.overview = false;
+    game.camera.freeX = 0;
+    game.camera.freeY = 0;
+    game.camera.preferredScale =
+      game.playMode === "maze" ? PURE_DEFAULT_CAMERA_SCALE : 1;
+    game.camera.scale = game.camera.preferredScale;
+    game.camera.initialized = false;
+    setToast("已还原默认视角", 900);
+  }
+
   function handleActions(now) {
     const axes = input.sample();
     game.lastSound = audio.lastSound;
@@ -2235,6 +2272,11 @@ import { PULSE_MAZE_VOICE_LINES } from "/src/games/pulse-maze/voice-lines.js";
     if (input.justPressed.pause && ["playing", "paused"].includes(game.mode)) {
       togglePause();
       return;
+    }
+
+    if (game.mode === "playing") {
+      if (input.justPressed.mapOverview) setGlobalView();
+      if (input.justPressed.resetView) resetCameraView();
     }
 
     if (input.justPressed.confirm) {
@@ -2336,6 +2378,8 @@ import { PULSE_MAZE_VOICE_LINES } from "/src/games/pulse-maze/voice-lines.js";
           overview: game.camera.overview,
           adjustable: game.camera.adjustable,
           wallThreshold: CAMERA_CONTROL_WALL_THRESHOLD,
+          freeX: Number(game.camera.freeX.toFixed(2)),
+          freeY: Number(game.camera.freeY.toFixed(2)),
         },
         performance: {
           wallCacheReady: Boolean(wallCache),

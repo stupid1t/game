@@ -627,6 +627,10 @@ try {
   await page.evaluate(() => { window.__mockPad.axes[2] = 1; });
   await page.waitForTimeout(260);
   await page.evaluate(() => { window.__mockPad.axes[2] = 0; });
+  await page.waitForTimeout(260);
+  const cameraAfterRelease = await page.evaluate(() => window.__pulseMaze.getState().camera);
+  assert.ok(cameraAfterRelease.x > cameraBeforePan + 2, "releasing the right stick must keep the fixed view");
+  assert.ok(cameraAfterRelease.freeX > 0);
   const cameraAfterPan = await page.evaluate(() => window.__pulseMaze.getState().camera.x);
   assert.ok(cameraAfterPan > cameraBeforePan + 2, "right stick should pan the maze camera");
 
@@ -655,7 +659,25 @@ try {
     window.__mockPad.buttons[5].pressed = false;
     window.__mockPad.buttons[5].value = 0;
   });
-  await page.waitForTimeout(220);
+  await page.waitForTimeout(180);
+  assert.equal(
+    (await page.evaluate(() => window.__pulseMaze.getState().camera.overview)),
+    true,
+    "RB should keep the global view active after release"
+  );
+  await page.evaluate(() => {
+    window.__mockPad.buttons[4].pressed = true;
+    window.__mockPad.buttons[4].value = 1;
+  });
+  await page.waitForTimeout(180);
+  await page.evaluate(() => {
+    window.__mockPad.buttons[4].pressed = false;
+    window.__mockPad.buttons[4].value = 0;
+  });
+  const resetCamera = await page.evaluate(() => window.__pulseMaze.getState().camera);
+  assert.equal(resetCamera.overview, false);
+  assert.equal(resetCamera.freeX, 0);
+  assert.equal(resetCamera.freeY, 0);
 
   await page.evaluate(() => window.__pulseMaze.triggerCaughtForTest());
   await page.waitForTimeout(180);
