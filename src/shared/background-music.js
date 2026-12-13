@@ -1,3 +1,5 @@
+import { publicUrl } from "./public-url.js";
+
 const BEAT = 0.72;
 const BAR = BEAT * 8;
 const PHRASE = 4;
@@ -136,7 +138,7 @@ export class WarmBackgroundMusic {
 
 export class LocalLoopMusic {
   constructor(url = "/audio/music/building-garden-loop.wav", volume = 0.18) {
-    this.url = url;
+    this.url = publicUrl(url);
     this.volume = volume;
     this.context = null;
     this.bufferPromise = null;

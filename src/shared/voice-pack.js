@@ -1,6 +1,8 @@
+import { publicUrl } from "./public-url.js";
+
 export class LocalVoicePack {
   constructor(baseUrl = "/audio/voice") {
-    this.baseUrl = baseUrl;
+    this.baseUrl = publicUrl(baseUrl).replace(/\/$/, "");
     this.context = null;
     this.cache = new Map();
     this.activeSources = [];

@@ -18,7 +18,7 @@ npm install
 npm run dev
 ```
 
-打开终端显示的地址，默认是 `http://127.0.0.1:5173`。浏览器通常要先按一下 Xbox 手柄按钮，页面才能识别手柄。
+打开终端显示的地址，默认是 `http://127.0.0.1:4173`。浏览器通常要先按一下 Xbox 手柄按钮，页面才能识别手柄。
 
 生产构建与本地预览：
 
@@ -96,3 +96,15 @@ mikuo_game/
 4. 运行 `npm test`。只要存在 `games/<game-id>/index.html`，Vite 构建会自动把新游戏纳入生产包，不需要另建 npm 工程或修改构建列表。
 
 所有游戏按独立页面运行，避免游戏循环、Canvas 和状态互相耦合；手柄状态、页面导航、开发依赖与测试流程则统一复用。
+
+## GitHub Pages
+
+线上项目站点地址为 `https://stupid1t.github.io/game/`。GitHub Pages 项目站点必须从 `/game/` 子路径加载资源，因此发布构建使用：
+
+```powershell
+npm run build:pages
+```
+
+该命令生成到 `dist/`，其中脚本、样式、游戏入口和音频都指向 `/game/`。不要直接把 Vite 源码目录作为 GitHub Pages 根目录。
+
+`source` 分支保存可维护源码，`main` 分支保存 `dist/` 的静态发布结果；远端旧历史会保留在独立备份分支。
