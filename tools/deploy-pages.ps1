@@ -18,7 +18,7 @@ if ($status.Count -gt 0) {
 
 $remoteUrl = (git remote get-url $remoteName).Trim()
 if (-not $remoteUrl) { throw "Git remote '$remoteName' is not configured." }
-$sshCommand = (git config --get core.sshCommand).Trim()
+$sshCommand = (git config --get core.sshCommand).Trim() -replace "\\", "/"
 if (-not $sshCommand) { throw "core.sshCommand is not configured for this repository." }
 
 $localSource = (git rev-parse HEAD).Trim()
