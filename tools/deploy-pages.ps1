@@ -64,7 +64,7 @@ try {
 
 Write-Host "Waiting for GitHub Pages to rebuild..."
 $ready = $false
-for ($attempt = 1; $attempt -le 12; $attempt++) {
+for ($attempt = 1; $attempt -le 3; $attempt++) {
   try {
     $cacheBustUrl = "$siteUrl`?deploy=$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())"
     $response = Invoke-WebRequest -UseBasicParsing $cacheBustUrl -TimeoutSec 15
@@ -73,7 +73,7 @@ for ($attempt = 1; $attempt -le 12; $attempt++) {
       break
     }
   } catch {}
-  if ($attempt -lt 12) { Start-Sleep -Seconds 10 }
+  if ($attempt -lt 3) { Start-Sleep -Seconds 10 }
 }
 if (-not $ready) { Write-Warning "Pages was published, but live verification timed out. Check the URL manually after the CDN refreshes." }
 Write-Host "Deployed: $siteUrl"
