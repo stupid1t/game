@@ -64,15 +64,16 @@ try {
 
 Write-Host "Waiting for GitHub Pages to rebuild..."
 $ready = $false
-for ($attempt = 1; $attempt -le 6; $attempt++) {
+for ($attempt = 1; $attempt -le 12; $attempt++) {
   try {
-    $response = Invoke-WebRequest -UseBasicParsing $siteUrl -TimeoutSec 15
+    $cacheBustUrl = "$siteUrl`?deploy=$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())"
+    $response = Invoke-WebRequest -UseBasicParsing $cacheBustUrl -TimeoutSec 15
     if ($response.StatusCode -eq 200 -and $response.Content -match "<title>Mikuo 游戏屋</title>") {
       $ready = $true
       break
     }
   } catch {}
-  if ($attempt -lt 6) { Start-Sleep -Seconds 10 }
+  if ($attempt -lt 12) { Start-Sleep -Seconds 10 }
 }
 if (-not $ready) { throw "Pages was published, but the live homepage did not update within the verification window." }
 Write-Host "Deployed: $siteUrl"
