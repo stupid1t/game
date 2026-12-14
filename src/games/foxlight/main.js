@@ -165,9 +165,14 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       duration: 8,
     },
     slow: {
-      name: "减速露水",
-      shortName: "减速",
+      name: "定身露水",
+      shortName: "定身",
       duration: 4.2,
+    },
+    blaster: {
+      name: "星光弹弓",
+      shortName: "弹弓",
+      duration: 8,
     },
   });
   const ABILITY_IDS = Object.keys(ABILITY_TYPES);
@@ -178,6 +183,9 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
   const SHOCKWAVE_COOLDOWN = 2.8;
   const STEALTH_CAST_TIME = 0.55;
   const ABILITY_CAST_TIME = 0.55;
+  const BULLET_SPEED = 760;
+  const BULLET_LIFE = 1.35;
+  const SHOT_COOLDOWN = 0.22;
 
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const distanceSquared = (a, b) => {
@@ -325,6 +333,24 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
         volume: 0.024,
         delay: 0.03,
         endFrequency: 90,
+      });
+    }
+
+    shoot() {
+      this.lastEvent = "shoot";
+      this.tone(820, 0.08, {
+        type: "square",
+        volume: 0.022,
+        endFrequency: 360,
+      });
+    }
+
+    ghostPop() {
+      this.lastEvent = "ghost-pop";
+      this.tone(540, 0.12, {
+        type: "triangle",
+        volume: 0.024,
+        endFrequency: 180,
       });
     }
 
@@ -739,6 +765,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     ghosts: [],
     texts: [],
     shockwaveRings: [],
+    bullets: [],
     itemSpawnTimer: 4,
     shake: 0,
     deathTimer: 0,
@@ -1053,7 +1080,9 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       : null;
 
     const dashReady = dashCooldown <= 0 && !casting;
-    const abilityReady = Boolean(storedDefinition) && !casting;
+    const blasterReady =
+      player.activeAbility?.type === "blaster" && player.shotCooldown <= 0;
+    const abilityReady = (Boolean(storedDefinition) || blasterReady) && !casting;
     const stealthReady =
       stealthCharges > 0 && stealthCooldown <= 0 && !casting;
     const shockwaveReady =
@@ -1079,7 +1108,8 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       "is-casting",
       casting?.skill === "ability",
     );
-    ui.abilityCount.textContent = player.ability ? "1" : "0";
+    ui.abilityCount.textContent =
+      player.ability || blasterReady ? "1" : "0";
     if (casting?.skill === "ability") {
       const definition = ABILITY_TYPES[casting.type];
       ui.abilityText.textContent = `${definition.shortName} 施法`;
@@ -1092,11 +1122,13 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
         `${activeDefinition.shortName} ${Math.max(0, Math.ceil(player.activeAbility.remaining))}s`;
       setCooldownRing(
         ui.abilityProgress,
-        clamp(
-          player.activeAbility.remaining / player.activeAbility.duration,
-          0,
-          1,
-        ),
+        player.activeAbility.type === "blaster"
+          ? 1 - player.shotCooldown / SHOT_COOLDOWN
+          : clamp(
+              player.activeAbility.remaining / player.activeAbility.duration,
+              0,
+              1,
+            ),
       );
     } else if (storedDefinition) {
       ui.abilityText.textContent = storedDefinition.shortName;
@@ -1175,6 +1207,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
           player.casting?.elapsed.toFixed(2) || "",
           player.skillCooldowns.stealth.toFixed(2),
           player.skillCooldowns.shockwave.toFixed(2),
+          player.shotCooldown.toFixed(2),
           player.stealthTimer.toFixed(2),
         ].join(","),
       )
@@ -1232,6 +1265,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       stealthTimer: 0,
       ability: null,
       activeAbility: null,
+      shotCooldown: 0,
       casting: null,
       skillCooldowns: {
         stealth: 0,
@@ -1601,6 +1635,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     game.ghosts = [];
     game.texts = [];
     game.shockwaveRings = [];
+    game.bullets = [];
     game.itemSpawnTimer = 3.5;
     game.shake = 0;
     game.deathTimer = 0;
@@ -1852,9 +1887,38 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     showToast(`吃到 ${ABILITY_TYPES[item.type].name}，按 A 发动`, 1500);
   }
 
+  function fireBlaster(caster, inputCtl) {
+    if (caster.shotCooldown > 0) return;
+    const facing = caster.facing || 0;
+    const startDistance = caster.radius + 22;
+    game.bullets.push({
+      owner: caster,
+      x: caster.x + Math.cos(facing) * startDistance,
+      y: caster.y + Math.sin(facing) * startDistance,
+      vx: Math.cos(facing) * BULLET_SPEED,
+      vy: Math.sin(facing) * BULLET_SPEED,
+      life: BULLET_LIFE,
+      radius: 5,
+    });
+    caster.shotCooldown = SHOT_COOLDOWN;
+    audio.shoot();
+    inputCtl.rumble(45, 0.08, 0.18);
+    burst(
+      caster.x + Math.cos(facing) * startDistance,
+      caster.y + Math.sin(facing) * startDistance,
+      COLORS.gold,
+      4,
+      70,
+    );
+  }
+
   function activateAbility(caster = game.player, inputCtl = input) {
     if (caster.casting) {
       denySkill("当前动作还没完成", inputCtl);
+      return;
+    }
+    if (caster.activeAbility?.type === "blaster") {
+      fireBlaster(caster, inputCtl);
       return;
     }
     if (!caster.ability) {
@@ -2115,17 +2179,21 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
   ) {
     if (!player) return;
     if (inputCtl?.current.viewUp) {
-      camera.manualScale = clamp(camera.manualScale - dt * 0.55, 0.64, 1.28);
+      camera.manualScale = clamp(camera.manualScale - dt * 0.55, 0.11, 1.35);
     } else if (inputCtl?.current.viewDown) {
-      camera.manualScale = clamp(camera.manualScale + dt * 0.55, 0.64, 1.28);
+      camera.manualScale = clamp(camera.manualScale + dt * 0.55, 0.11, 1.35);
     }
     const automaticZoom = clamp(
-      1 - (player.radius - PLAYER_BASE_RADIUS) * 0.009,
-      0.58,
-      1.02,
+      0.84 *
+        Math.pow(
+          PLAYER_BASE_RADIUS / Math.max(PLAYER_BASE_RADIUS, player.radius),
+          0.72,
+        ),
+      0.035,
+      0.86,
     );
-    const targetZoom = clamp(automaticZoom * camera.manualScale, 0.44, 1.28);
-    camera.zoom += (targetZoom - camera.zoom) * (1 - Math.exp(-dt * 3.5));
+    const targetZoom = clamp(automaticZoom * camera.manualScale, 0.025, 1.35);
+    camera.zoom += (targetZoom - camera.zoom) * (1 - Math.exp(-dt * 4.2));
     const visibleWidth = viewportWidth / camera.zoom;
     const visibleHeight = viewportHeight / camera.zoom;
     const lookAheadX = clamp(player.vx * 0.2, -85, 85);
@@ -2157,6 +2225,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       0,
       player.skillCooldowns.shockwave - dt,
     );
+    player.shotCooldown = Math.max(0, player.shotCooldown - dt);
     player.spawnShieldTimer = Math.max(0, player.spawnShieldTimer - dt);
     player.bumpCooldown = Math.max(0, player.bumpCooldown - dt);
     player.tailPhase += dt * (2.4 + Math.hypot(player.vx, player.vy) * 0.012);
@@ -2558,7 +2627,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
         0.68,
         1.24,
       );
-      const slowMultiplier = hasActiveAbility("slow") ? 0.42 : 1;
+      const slowMultiplier = hasActiveAbility("slow") ? 0 : 1;
       const speed =
         (112 + bot.id * 3.2) *
         sizeSpeed *
@@ -2647,7 +2716,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       const perpendicularX = (-dy / distance) * hazard.turnBias;
       const perpendicularY = (dx / distance) * hazard.turnBias;
       const wobble = Math.sin(game.elapsed * 1.6 + hazard.phase) * 0.22;
-      const slowMultiplier = hasActiveAbility("slow") ? 0.38 : 1;
+      const slowMultiplier = hasActiveAbility("slow") ? 0 : 1;
       const nebulaMultiplier = nebulaSlowMultiplier(hazard.x, hazard.y);
       const speed =
         Math.min(180, hazard.speed * Math.sqrt(game.difficulty)) *
@@ -2730,6 +2799,47 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
           }
         }
       }
+    }
+  }
+
+  function updateBullets(dt) {
+    for (let index = game.bullets.length - 1; index >= 0; index -= 1) {
+      const bullet = game.bullets[index];
+      bullet.life -= dt;
+      bullet.x += bullet.vx * dt;
+      bullet.y += bullet.vy * dt;
+      let removed = bullet.life <= 0;
+
+      if (!removed) {
+        for (
+          let hazardIndex = game.hazards.length - 1;
+          hazardIndex >= 0;
+          hazardIndex -= 1
+        ) {
+          const hazard = game.hazards[hazardIndex];
+          const dx = hazard.x - bullet.x;
+          const dy = hazard.y - bullet.y;
+          const hitRadius = hazard.radius + bullet.radius;
+          if (dx * dx + dy * dy > hitRadius * hitRadius) continue;
+          game.hazards.splice(hazardIndex, 1);
+          burst(hazard.x, hazard.y, COLORS.ghost, 22, 180);
+          addFloatingText(
+            hazard.x,
+            hazard.y - hazard.radius,
+            "幽灵消灭 +20",
+            COLORS.gold,
+          );
+          if (bullet.owner) {
+            setScore(bullet.owner, bullet.owner.score + 20);
+            inputForPlayer(bullet.owner).rumble(80, 0.18, 0.28);
+          }
+          audio.ghostPop();
+          spawnHazard(false);
+          removed = true;
+          break;
+        }
+      }
+      if (removed) game.bullets.splice(index, 1);
     }
   }
 
@@ -2888,6 +2998,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     updateActorEating();
     updateItems(dt);
     updateHazards(dt);
+    updateBullets(dt);
     updateParticles(dt);
     if (game.mode === "playing") updateDifficulty(dt);
     updateSkillDock();
@@ -3286,6 +3397,27 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     ctx.restore();
   }
 
+  function drawBullet(bullet, time) {
+    ctx.save();
+    ctx.translate(bullet.x, bullet.y);
+    ctx.rotate(Math.atan2(bullet.vy, bullet.vx));
+    ctx.shadowColor = COLORS.gold;
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = COLORS.gold;
+    ctx.beginPath();
+    ctx.moveTo(8, 0);
+    ctx.lineTo(-5, -4);
+    ctx.lineTo(-2, 0);
+    ctx.lineTo(-5, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = COLORS.ink;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+
   function drawAbilityItem(item, time) {
     const definition = ABILITY_TYPES[item.type];
     const pulse = 1 + Math.sin(item.phase + time * 1.8) * 0.1;
@@ -3294,7 +3426,9 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
         ? COLORS.gold
         : item.type === "shield"
           ? COLORS.mint
-          : COLORS.cream;
+          : item.type === "blaster"
+            ? COLORS.coral
+            : COLORS.cream;
     ctx.save();
     ctx.translate(item.x, item.y + Math.sin(item.phase * 1.2) * 4);
     ctx.scale(pulse, pulse);
@@ -3329,6 +3463,16 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       ctx.beginPath();
       ctx.arc(0, 0, 5, 0, TAU);
       ctx.fill();
+    } else if (item.type === "blaster") {
+      ctx.beginPath();
+      ctx.moveTo(-10, -5);
+      ctx.lineTo(5, -5);
+      ctx.lineTo(11, 0);
+      ctx.lineTo(5, 5);
+      ctx.lineTo(-10, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     } else {
       ctx.beginPath();
       ctx.moveTo(0, -11);
@@ -3646,7 +3790,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       return;
     }
 
-    const growthScale = clamp(player.radius / PLAYER_BASE_RADIUS, 1, 3.3);
+    const growthScale = Math.max(1, player.radius / PLAYER_BASE_RADIUS);
     const throttle = clamp(
       inputForPlayer(player).current.accelerate || 0,
       0,
@@ -3877,6 +4021,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     for (const star of game.stars) drawStar(star, time);
     for (const item of game.items) drawAbilityItem(item, time);
     for (const hazard of game.hazards) drawHazard(hazard, time);
+    for (const bullet of game.bullets) drawBullet(bullet, time);
     for (const bot of game.bots) drawBot(bot, time);
     for (const playable of getPlayablePlayers()) drawPlayer(time, playable);
     drawEffects();
@@ -4106,6 +4251,20 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
           game.elapsed = Math.max(0, Number(seconds) || 0);
           game.difficulty = 1 + game.elapsed / 22;
         },
+        setCameraManualScaleForTest(playerNumber, scale) {
+          const camera = playerNumber === 2 ? game.camera2 : game.camera;
+          camera.manualScale = clamp(Number(scale) || 1, 0.11, 1.35);
+        },
+        prepareBlasterShotForTest(playerNumber = 1) {
+          const player = playerNumber === 2 ? game.player2 : game.player;
+          const hazard = game.hazards[0];
+          if (!player || !hazard) return false;
+          player.facing = 0;
+          hazard.x = player.x + 90;
+          hazard.y = player.y;
+          hazard.stunTimer = 2;
+          return true;
+        },
       }
     : {};
 
@@ -4138,11 +4297,13 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
         x: Number(game.camera.x.toFixed(2)),
         y: Number(game.camera.y.toFixed(2)),
         zoom: Number(game.camera.zoom.toFixed(3)),
+        manualScale: Number(game.camera.manualScale.toFixed(3)),
       },
       camera2: {
         x: Number(game.camera2.x.toFixed(2)),
         y: Number(game.camera2.y.toFixed(2)),
         zoom: Number(game.camera2.zoom.toFixed(3)),
+        manualScale: Number(game.camera2.manualScale.toFixed(3)),
       },
       planets: game.planets.length,
       asteroids: game.asteroids.length,
@@ -4171,6 +4332,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
         })),
       stars: game.stars.length,
       items: game.items.length,
+      bullets: game.bullets.length,
       hazards: game.hazards.length,
       ability: game.player?.ability || null,
       activeAbility: game.player?.activeAbility?.type || null,
@@ -4200,6 +4362,9 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
               Math.hypot(game.player.vx, game.player.vy).toFixed(2),
             ),
             radius: Number(game.player.radius.toFixed(2)),
+            visualScale: Number(
+              Math.max(1, game.player.radius / PLAYER_BASE_RADIUS).toFixed(2),
+            ),
             spawnShieldTimer: Number(
               game.player.spawnShieldTimer.toFixed(3),
             ),
@@ -4225,6 +4390,9 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
               Math.hypot(game.player2.vx, game.player2.vy).toFixed(2),
             ),
             radius: Number(game.player2.radius.toFixed(2)),
+            visualScale: Number(
+              Math.max(1, game.player2.radius / PLAYER_BASE_RADIUS).toFixed(2),
+            ),
             spawnShieldTimer: Number(
               game.player2.spawnShieldTimer.toFixed(3),
             ),

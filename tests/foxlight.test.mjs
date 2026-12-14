@@ -215,6 +215,10 @@ try {
   const uncappedSizes = await page.evaluate(() => window.__foxGame.getState());
   assert.ok(uncappedSizes.player.radius > 56, "player body size must have no 56 cap");
   assert.ok(uncappedSizes.player2.radius > 125, "P2 body size must have no cap");
+  assert.ok(
+    uncappedSizes.player.visualScale > 10,
+    "rendered body size must keep growing with collision radius",
+  );
 
   await holdPadButton("__mockPad", 5);
   const raisedView = await page.evaluate(() => window.__foxGame.getState());
@@ -225,8 +229,27 @@ try {
   await holdPadButton("__mockPad", 4);
   const loweredView = await page.evaluate(() => window.__foxGame.getState());
   assert.ok(
-    loweredView.camera.zoom > raisedView.camera.zoom + 0.03,
+    loweredView.camera.manualScale > raisedView.camera.manualScale + 0.05,
     "LB should lower the viewpoint and zoom back in",
+  );
+
+  await page.evaluate(() => window.__foxGame.grantAbilityForTest("slow"));
+  await holdPadButton("__mockPad", 0, 90);
+  await page.waitForFunction(() => window.__foxGame.getState().activeAbility === "slow");
+  assert.equal((await page.evaluate(() => window.__foxGame.getState())).activeAbility, "slow");
+
+  await page.evaluate(() => window.__foxGame.grantAbilityForTest("blaster"));
+  await holdPadButton("__mockPad", 0, 90);
+  await page.waitForFunction(() => window.__foxGame.getState().activeAbility === "blaster");
+  assert.equal(
+    await page.evaluate(() => window.__foxGame.prepareBlasterShotForTest(1)),
+    true,
+  );
+  const scoreBeforeShot = await page.evaluate(() => window.__foxGame.getState().player.score);
+  await holdPadButton("__mockPad", 0, 90);
+  await page.waitForFunction(
+    (previousScore) => window.__foxGame.getState().player.score > previousScore,
+    scoreBeforeShot,
   );
 
   await page.screenshot({
