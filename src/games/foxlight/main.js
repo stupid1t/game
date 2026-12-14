@@ -1027,6 +1027,12 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
 
   function updateSkillDockForPlayer(player, slots, ui, force = false) {
     if (!player) return;
+    const setCooldownRing = (node, progress) => {
+      node.style.setProperty(
+        "--cooldown-progress",
+        `${clamp(progress, 0, 1) * 100}%`,
+      );
+    };
     const dashCooldown = player.dashCooldown || 0;
     const stealthCooldown = player.skillCooldowns.stealth || 0;
     const shockwaveCooldown = player.skillCooldowns.shockwave || 0;
@@ -1057,9 +1063,7 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     slots.dash.classList.toggle("is-cooling", !dashReady && !casting);
     slots.dash.classList.toggle("is-casting", casting?.skill === "dash");
     ui.dashCount.textContent = dashReady ? "1" : "0";
-    ui.dashProgress.style.width = dashReady
-      ? "100%"
-      : `${clamp(1 - dashCooldown / 1.2, 0, 1) * 100}%`;
+    setCooldownRing(ui.dashProgress, dashReady ? 1 : 1 - dashCooldown / 1.2);
     ui.dashText.textContent = casting
       ? "动作锁定"
       : dashReady
@@ -1079,19 +1083,27 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
     if (casting?.skill === "ability") {
       const definition = ABILITY_TYPES[casting.type];
       ui.abilityText.textContent = `${definition.shortName} 施法`;
-      ui.abilityProgress.style.width =
-        `${clamp(casting.elapsed / casting.duration, 0, 1) * 100}%`;
+      setCooldownRing(
+        ui.abilityProgress,
+        clamp(casting.elapsed / casting.duration, 0, 1),
+      );
     } else if (activeDefinition) {
       ui.abilityText.textContent =
         `${activeDefinition.shortName} ${Math.max(0, Math.ceil(player.activeAbility.remaining))}s`;
-      ui.abilityProgress.style.width =
-        `${clamp(player.activeAbility.remaining / player.activeAbility.duration, 0, 1) * 100}%`;
+      setCooldownRing(
+        ui.abilityProgress,
+        clamp(
+          player.activeAbility.remaining / player.activeAbility.duration,
+          0,
+          1,
+        ),
+      );
     } else if (storedDefinition) {
       ui.abilityText.textContent = storedDefinition.shortName;
-      ui.abilityProgress.style.width = "100%";
+      setCooldownRing(ui.abilityProgress, 0);
     } else {
       ui.abilityText.textContent = "需要道具";
-      ui.abilityProgress.style.width = "0%";
+      setCooldownRing(ui.abilityProgress, 0);
     }
 
     slots.stealth.classList.toggle("is-ready", stealthReady);
@@ -1104,10 +1116,16 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       casting?.skill === "stealth",
     );
     ui.stealthCount.textContent = String(stealthCharges);
-    ui.stealthProgress.style.width =
+    setCooldownRing(
+      ui.stealthProgress,
       casting?.skill === "stealth"
-        ? `${clamp(casting.elapsed / casting.duration, 0, 1) * 100}%`
-        : `${clamp((player.score % STEALTH_COST) / STEALTH_COST, 0, 1) * 100}%`;
+        ? clamp(casting.elapsed / casting.duration, 0, 1)
+        : stealthCooldown > 0
+          ? 1 - stealthCooldown / STEALTH_COOLDOWN
+          : player.score >= STEALTH_COST
+            ? 1
+            : 0,
+    );
     ui.stealthText.textContent =
       casting?.skill === "stealth"
         ? "施法"
@@ -1127,10 +1145,16 @@ import { LocalLoopMusic } from "/src/shared/background-music.js";
       casting?.skill === "shockwave",
     );
     ui.shockwaveCount.textContent = String(shockwaveCharges);
-    ui.shockwaveProgress.style.width =
+    setCooldownRing(
+      ui.shockwaveProgress,
       casting?.skill === "shockwave"
-        ? `${clamp(casting.elapsed / casting.duration, 0, 1) * 100}%`
-        : `${clamp((player.score % SHOCKWAVE_COST) / SHOCKWAVE_COST, 0, 1) * 100}%`;
+        ? clamp(casting.elapsed / casting.duration, 0, 1)
+        : shockwaveCooldown > 0
+          ? 1 - shockwaveCooldown / SHOCKWAVE_COOLDOWN
+          : player.score >= SHOCKWAVE_COST
+            ? 1
+            : 0,
+    );
     ui.shockwaveText.textContent =
       shockwaveCooldown > 0
         ? `180 · ${shockwaveCooldown.toFixed(1)}s`

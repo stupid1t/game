@@ -347,9 +347,8 @@ try {
     await page.locator('#skillDock [data-skill="shockwave"] .skill-count').textContent(),
     "1"
   );
-  assert.match(
-    await page.locator('#skillDock [data-skill="shockwave"]').evaluate((node) => getComputedStyle(node).animationName),
-    /skill-ready-flash/
+  assert.ok(
+    await page.locator('#skillDock [data-skill="shockwave"]').evaluate((node) => node.classList.contains("is-ready"))
   );
   let shockwaveStarted = false;
   for (let attempt = 0; attempt < 3 && !shockwaveStarted; attempt += 1) {

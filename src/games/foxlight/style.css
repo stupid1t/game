@@ -590,9 +590,9 @@ kbd {
   z-index: 5;
   top: clamp(78px, 10vh, 96px);
   left: clamp(12px, 1.5vw, 20px);
-  display: grid;
+  display: flex;
   width: auto;
-  grid-template-columns: repeat(4, 82px);
+  flex-direction: column;
   gap: 5px;
   margin: 0;
   pointer-events: none;
@@ -607,17 +607,16 @@ kbd {
   --skill-accent: rgba(255, 241, 210, 0.62);
   position: relative;
   display: grid;
-  width: 82px;
-  min-height: 62px;
-  grid-template-columns: 28px minmax(0, 1fr);
-  align-items: center;
-  gap: 5px;
-  padding: 7px 5px 11px;
-  overflow: hidden;
+  width: 46px;
+  height: 46px;
+  min-height: 46px;
+  padding: 0;
+  place-items: center;
+  overflow: visible;
   border: 1px solid rgba(255, 241, 210, 0.12);
-  border-radius: 16px;
-  background: rgba(7, 26, 36, 0.7);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+  border-radius: 50%;
+  background: rgba(7, 26, 36, 0.8);
+  box-shadow: 0 7px 18px rgba(0, 0, 0, 0.2);
   transition:
     border-color 160ms ease,
     background 160ms ease,
@@ -629,18 +628,23 @@ kbd {
 .skill-slot.is-ready {
   border-color: color-mix(in srgb, var(--skill-accent) 72%, transparent);
   background:
-    linear-gradient(145deg, color-mix(in srgb, var(--skill-accent) 10%, transparent), rgba(7, 26, 36, 0.76));
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--skill-accent) 24%, transparent),
+      rgba(7, 26, 36, 0.82)
+    );
+  filter: brightness(1.16);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--skill-accent) 14%, transparent),
-    0 0 26px color-mix(in srgb, var(--skill-accent) 16%, transparent);
-  transform: translateY(-1px);
-  animation: skill-ready-flash 760ms ease-in-out infinite alternate;
+    0 0 0 1px color-mix(in srgb, var(--skill-accent) 30%, transparent),
+    0 0 22px color-mix(in srgb, var(--skill-accent) 30%, transparent);
+  transform: none;
+  animation: none;
 }
 
 .skill-slot.is-cooling:not(.is-casting) {
   --skill-accent: rgba(176, 185, 183, 0.62);
   filter: grayscale(1);
-  opacity: 0.58;
+  opacity: 0.5;
   border-color: rgba(176, 185, 183, 0.16);
   background: rgba(20, 31, 35, 0.78);
   box-shadow: none;
@@ -710,25 +714,28 @@ kbd {
 
 .skill-key {
   display: grid;
-  width: 28px;
-  height: 28px;
+  width: auto;
+  height: auto;
   place-items: center;
-  border: 1px solid color-mix(in srgb, var(--skill-accent) 48%, transparent);
-  border-radius: 9px;
+  border: 0;
+  border-radius: 0;
   color: var(--skill-accent);
-  background: rgba(255, 255, 255, 0.045);
-  font-size: 0.78rem;
+  background: transparent;
+  font-size: 1rem;
   font-weight: 900;
 }
 
 .skill-slot.is-ready .skill-key {
-  color: var(--ink);
-  background: var(--skill-accent);
-  box-shadow: 0 0 16px color-mix(in srgb, var(--skill-accent) 28%, transparent);
+  color: var(--skill-accent);
+  background: transparent;
+  text-shadow:
+    0 0 8px color-mix(in srgb, var(--skill-accent) 82%, transparent),
+    0 0 18px color-mix(in srgb, var(--skill-accent) 42%, transparent);
+  box-shadow: none;
 }
 
 .skill-copy {
-  min-width: 0;
+  display: none;
 }
 
 .skill-copy strong,
@@ -755,7 +762,7 @@ kbd {
 }
 
 .skill-count {
-  display: grid;
+  display: none;
   position: absolute;
   top: 5px;
   right: 5px;
@@ -777,31 +784,30 @@ kbd {
 
 .skill-progress {
   position: absolute;
-  right: 5px;
-  bottom: 5px;
-  left: 5px;
-  height: 3px;
-  overflow: hidden;
+  z-index: -1;
+  inset: -4px;
+  height: auto;
+  opacity: 0;
+  padding: 4px;
   border-radius: 999px;
-  background: rgba(255, 241, 210, 0.08);
+  background:
+    conic-gradient(
+      var(--skill-accent) var(--cooldown-progress, 0%),
+      rgba(255, 241, 210, 0.08) 0
+    );
+  pointer-events: none;
 }
 
 .skill-progress i {
   display: block;
-  width: 0;
+  width: 100%;
   height: 100%;
-  border-radius: inherit;
-  background: var(--skill-accent);
-  transition: width 120ms linear;
+  border-radius: 50%;
+  background: var(--night-900);
 }
 
-.skill-slot.is-cooling .skill-progress i {
-  background:
-    repeating-linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--skill-accent) 55%, transparent) 0 8px,
-      color-mix(in srgb, var(--skill-accent) 22%, transparent) 8px 14px
-    );
+.skill-slot.is-cooling .skill-progress {
+  opacity: 0.9;
 }
 
 .toast {
@@ -1001,8 +1007,7 @@ kbd {
   .skill-dock {
     top: 68px;
     left: 8px;
-    grid-template-columns: repeat(2, 60px);
-    gap: 8px;
+    gap: 6px;
     margin: 0;
   }
 
@@ -1012,19 +1017,18 @@ kbd {
   }
 
   .skill-slot {
-    width: 60px;
-    min-height: 56px;
-    grid-template-columns: 24px minmax(0, 1fr);
-    gap: 4px;
-    padding: 6px 5px 10px;
-    border-radius: 14px;
+    width: 42px;
+    height: 42px;
+    min-height: 42px;
+    padding: 0;
+    border-radius: 50%;
   }
 
   .skill-key {
-    width: 24px;
-    height: 24px;
-    border-radius: 8px;
-    font-size: 0.68rem;
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    font-size: 0.9rem;
   }
 
   .skill-copy strong {
