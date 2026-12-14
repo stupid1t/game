@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Mikuo 游戏屋：支持 Xbox 手柄的大屏网页游戏库。" />
+    <title>Mikuo 游戏屋</title>
+    <script type="module" crossorigin src="/game/assets/index-Bd1944A7.js"></script>
+    <link rel="modulepreload" crossorigin href="/game/assets/modulepreload-polyfill-P2Xu9kJm.js">
+    <link rel="stylesheet" crossorigin href="/game/assets/index-ChdgPQOO.css">
+  </head>
+  <body>
+    <div class="bigpicture-shell">
+      <header class="system-bar">
+        <a class="brand" href="./" aria-label="Mikuo 游戏屋首页">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="brand-copy">
+            <strong>Mikuo 游戏屋</strong>
+            <small>PLAYROOM · BIG PICTURE</small>
+          </span>
+        </a>
+        <div class="system-actions">
+          <div class="pad-pill" id="padPill" role="status">
+            <span class="pad-dot" aria-hidden="true"></span>
+            <span id="padText">手柄等待连接</span>
+          </div>
+          <button class="fullscreen-button" id="fullscreenButton" type="button">
+            <span>浏览器全屏</span><b>F11</b>
+          </button>
+        </div>
+      </header>
+
+      <main class="bigpicture-main">
+        <aside class="library-panel" aria-label="游戏库">
+          <div class="library-head">
+            <div>
+              <p class="eyebrow">LIBRARY</p>
+              <h1>我的游戏</h1>
+            </div>
+            <span class="library-count" id="libraryCount">03</span>
+          </div>
+          <div class="game-list" id="gameList" role="listbox" aria-label="选择游戏"></div>
+          <div class="library-help">
+            <span><b>↑ ↓</b> 选择</span>
+            <span><b>A</b> 启动</span>
+            <span><b>F11</b> 浏览器全屏</span>
+          </div>
+        </aside>
+
+        <section class="feature-panel" aria-label="当前游戏">
+          <div class="feature-art card-art" id="featuredArt" aria-hidden="true"></div>
+          <div class="feature-shade" aria-hidden="true"></div>
+          <div class="feature-copy">
+            <div class="feature-meta">
+              <span class="featured-pill">推荐游戏</span>
+              <div class="feature-tags" id="featureTags"></div>
+            </div>
+            <h2 id="featureTitle">稳稳盖高楼</h2>
+            <p id="featureDescription"></p>
+            <div class="feature-stats" id="featureStats"></div>
+            <a class="launch-button" id="playLink" href="games/tower/">
+              <span>
+                <b id="launchTitle">启动游戏</b>
+                <small id="launchControls">Xbox 手柄 / 键盘</small>
+              </span>
+              <span class="launch-key" aria-hidden="true">A</span>
+            </a>
+          </div>
+        </section>
+      </main>
+
+      <footer class="control-dock">
+        <div class="dock-group">
+          <span class="dock-item"><i>左摇杆 / 十字键</i><b>选择游戏</b></span>
+          <span class="dock-item"><i>A / Start</i><b>进入游戏</b></span>
+          <span class="dock-item"><i>F11</i><b>浏览器全屏</b></span>
+          <span class="dock-item"><i>View</i><b>游戏内菜单</b></span>
+        </div>
+        <p class="dock-note">先按一下手柄任意键，浏览器就会识别控制器。</p>
+      </footer>
+    </div>
+  </body>
+</html>
+
+
+

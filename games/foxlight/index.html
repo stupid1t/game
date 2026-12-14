@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="星光小狐狸：支持 Xbox 手柄和键盘的亲子 HTML 收集小游戏。"
+    />
+    <title>星光小狐狸</title>
+    <script type="module" crossorigin src="/game/assets/index-BMAxeQYI.js"></script>
+    <link rel="modulepreload" crossorigin href="/game/assets/modulepreload-polyfill-P2Xu9kJm.js">
+    <link rel="modulepreload" crossorigin href="/game/assets/background-music-CpXlRaHA.js">
+    <link rel="stylesheet" crossorigin href="/game/assets/background-music-CvvPo4K_.css">
+    <link rel="stylesheet" crossorigin href="/game/assets/index-Mzs9Pndp.css">
+    <link rel="stylesheet" crossorigin href="/game/assets/game-page-02hWsEr4.css">
+  </head>
+  <body>
+    <div class="game-page">
+      <nav class="game-page-nav">
+        <a href="../../index.html">← 返回游戏屋</a>
+        <span>MIKUO GAME HOUSE</span>
+      </nav>
+    <main class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-star" aria-hidden="true"></span>
+          <div>
+            <strong>星光小狐狸</strong>
+            <span>FOXLIGHT DASH</span>
+          </div>
+        </div>
+        <div class="connection" id="connectionPill" role="status">
+          <span class="connection-dot" aria-hidden="true"></span>
+          <span id="connectionText">键盘 / 触屏</span>
+        </div>
+      </header>
+
+      <section class="game-shell" aria-label="星光小狐狸游戏区域">
+        <canvas
+          id="gameCanvas"
+          width="960"
+          height="600"
+          tabindex="0"
+          role="img"
+          aria-label="夜间花园里的星光小狐狸。收集金色星星、发光道具，并躲开白色幽灵。"
+        >
+          你的浏览器需要支持 HTML Canvas 才能运行这个游戏。
+        </canvas>
+
+        <div class="hud" aria-label="游戏状态">
+          <div class="hud-group">
+            <div class="hud-card">
+              <span class="hud-label" id="scoreLabel">得分</span>
+              <strong class="hud-value" id="scoreValue">0</strong>
+            </div>
+            <div class="hud-card combo-card" id="comboCard">
+              <span class="hud-label" id="comboLabel">连击</span>
+              <strong class="hud-value" id="comboValue">×1</strong>
+            </div>
+            <div class="hud-card size-card">
+              <span class="hud-label" id="sizeLabel">体型</span>
+              <strong class="hud-value" id="sizeValue">17</strong>
+            </div>
+          </div>
+          <button class="icon-button" id="pauseButton" type="button" aria-label="暂停游戏">
+            <span aria-hidden="true">Ⅱ</span>
+          </button>
+        </div>
+
+        <aside class="minimap-panel" aria-label="花园小地图">
+          <canvas id="minimapCanvas" width="188" height="130"></canvas>
+          <span>星图</span>
+        </aside>
+
+        <section class="skill-dock" id="skillDock" aria-label="技能状态">
+          <article class="skill-slot dash-skill" data-skill="dash">
+            <span class="skill-key">X</span>
+            <div class="skill-copy">
+              <strong>冲刺</strong>
+              <small class="skill-cost" id="dashSkillText">免费</small>
+            </div>
+            <span class="skill-count" id="dashCount" aria-label="可释放次数">1</span>
+            <span class="skill-progress" aria-hidden="true"><i id="dashProgress"></i></span>
+          </article>
+          <article class="skill-slot ability-skill" data-skill="ability">
+            <span class="skill-key">A</span>
+            <div class="skill-copy">
+              <strong>能力</strong>
+              <small class="skill-cost" id="abilitySkillText">需要道具</small>
+            </div>
+            <span class="skill-count" id="abilityCount" aria-label="可释放次数">0</span>
+            <span class="skill-progress" aria-hidden="true"><i id="abilityProgress"></i></span>
+          </article>
+          <article class="skill-slot stealth-skill" data-skill="stealth">
+            <span class="skill-key">B</span>
+            <div class="skill-copy">
+              <strong>隐身</strong>
+              <small class="skill-cost" id="stealthSkillText">60 积分 · 5 秒</small>
+            </div>
+            <span class="skill-count" id="stealthCount" aria-label="可释放次数">0</span>
+            <span class="skill-progress" aria-hidden="true"><i id="stealthProgress"></i></span>
+          </article>
+          <article class="skill-slot shockwave-skill" data-skill="shockwave">
+            <span class="skill-key">Y</span>
+            <div class="skill-copy">
+              <strong>震退</strong>
+              <small class="skill-cost" id="shockwaveSkillText">180 积分</small>
+            </div>
+            <span class="skill-count" id="shockwaveCount" aria-label="可释放次数">0</span>
+            <span class="skill-progress" aria-hidden="true"><i id="shockwaveProgress"></i></span>
+          </article>
+        </section>
+
+        <div class="overlay" id="startOverlay">
+          <div class="overlay-card start-card">
+            <div class="moon-mark" aria-hidden="true">
+              <span></span>
+            </div>
+            <p class="eyebrow">今晚的花园亮起来了</p>
+            <h1>帮小狐狸<br />收集星光</h1>
+            <p class="intro">
+              吃星星会让小狐狸变大。吃掉比你小的光灵，躲开更大的光灵和白色幽灵。
+            </p>
+            <div class="control-chips" aria-label="操作说明">
+              <span><kbd>左摇杆</kbd> 移动</span>
+              <span><kbd>X</kbd> 冲刺</span>
+              <span><kbd>A</kbd> 发动能力</span>
+              <span><kbd>B</kbd> 隐身 5 秒穿障碍</span>
+              <span><kbd>Y</kbd> 强力震退</span>
+              <span><kbd>RT / LT</kbd> 按压加速</span>
+              <span><kbd>RB / LB</kbd> 调整视角</span>
+            </div>
+            <div class="start-actions">
+              <button class="primary-button menu-option is-selected" id="startButton" data-menu-index="0" type="button">
+                <span>单人游戏</span>
+                <small>A / 空格</small>
+              </button>
+              <button class="primary-button split-button menu-option" id="splitStartButton" data-menu-index="1" type="button">
+                <span>双人分屏</span>
+                <small>2 个 Xbox 手柄</small>
+              </button>
+            </div>
+            <p class="split-controls" id="splitControls">
+              分屏合作：P1 使用 Xbox 手柄 1，P2 使用 Xbox 手柄 2。积分共享，体型、道具和技能冷却各自独立。
+            </p>
+            <p class="lobby-status" id="lobbyStatus" aria-live="polite">
+              手柄十字键选择，A 确认，B 返回。
+            </p>
+            <p class="hint">体型达到对方约 1.12 倍才能吞噬；被吃后 2 秒会重新聚成星光。</p>
+          </div>
+        </div>
+
+        <div class="overlay compact-overlay" id="pauseOverlay" hidden>
+          <div class="overlay-card">
+            <p class="eyebrow">花园暂时安静了</p>
+            <h2>休息一下</h2>
+            <p class="intro">回到游戏后，小狐狸会停在原来的位置。</p>
+            <button class="primary-button" id="resumeButton" type="button">
+              <span>继续游戏</span>
+              <small>A / 空格 / Start</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="overlay compact-overlay" id="gameOverOverlay" hidden>
+          <div class="overlay-card game-over-card">
+            <div class="result-star" aria-hidden="true">✦</div>
+            <p class="eyebrow">这次收集了</p>
+            <strong class="final-score" id="finalScore">0</strong>
+            <p class="best-line">最高分 <span id="bestScore">0</span></p>
+            <p class="intro" id="resultMessage">再试一次，找到穿过危险团的好时机。</p>
+            <button class="primary-button" id="restartButton" type="button">
+              <span>再玩一次</span>
+              <small>A / 空格</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="toast" id="toast" aria-live="polite"></div>
+
+        <div class="touch-controls" id="touchControls" aria-hidden="true">
+          <div class="joystick" id="joystick">
+            <span class="joystick-knob" id="joystickKnob"></span>
+          </div>
+          <div class="touch-actions">
+            <button class="touch-action-button dash-button" id="dashButton" type="button">
+              <b>X</b><span>冲刺</span>
+            </button>
+            <button class="touch-action-button ability-button" id="abilityButton" type="button">
+              <b>A</b><span>能力</span>
+            </button>
+            <button class="touch-action-button stealth-button" id="stealthButton" type="button">
+              <b>B</b><span>隐身</span>
+            </button>
+            <button class="touch-action-button shockwave-button" id="shockwaveButton" type="button">
+              <b>Y</b><span>震退</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer-help">
+        <span><b>目标</b> 吃星星长大，吞掉小光灵</span>
+        <span><b>A</b> 发动道具能力</span>
+        <span><b>B / Y</b> 消耗积分应急</span>
+        <span><b>RT / LT</b> 越按越快</span>
+        <span><b>RB / LB</b> 视角拉远 / 拉近</span>
+        <span><b>暂停</b> Start / Esc / P</span>
+      </footer>
+      <p class="sr-only" id="gameStatus" aria-live="polite"></p>
+    </main>
+    </div>
+  </body>
+</html>
+
+
+
+
+
+

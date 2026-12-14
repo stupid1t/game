@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="苔藓小迷宫：带着小灯芽穿过方格、岔路和环形回廊，收齐萤光种子，再走进开花的小门。"
+    />
+    <title>苔藓小迷宫 · Mikuo 游戏屋</title>
+    <script type="module" crossorigin src="/game/assets/index-D8Y5i9OT.js"></script>
+    <link rel="modulepreload" crossorigin href="/game/assets/modulepreload-polyfill-P2Xu9kJm.js">
+    <link rel="modulepreload" crossorigin href="/game/assets/background-music-CpXlRaHA.js">
+    <link rel="modulepreload" crossorigin href="/game/assets/voice-pack-DD4Nw9Jj.js">
+    <link rel="stylesheet" crossorigin href="/game/assets/background-music-CvvPo4K_.css">
+    <link rel="stylesheet" crossorigin href="/game/assets/index-GBYEDp_u.css">
+    <link rel="stylesheet" crossorigin href="/game/assets/game-page-02hWsEr4.css">
+  </head>
+  <body>
+    <div class="game-page">
+      <nav class="game-page-nav">
+        <a href="../../index.html">← 返回游戏屋</a>
+        <span>MIKUO GAME HOUSE</span>
+      </nav>
+
+      <main class="maze-app" id="pulseMazeGame">
+        <header class="maze-topbar">
+          <div class="maze-brand">
+            <span class="brand-bud" aria-hidden="true"><i></i></span>
+            <span>
+              <strong>苔藓小迷宫</strong>
+              <small>PULSE GARDEN</small>
+            </span>
+          </div>
+          <div class="topbar-tools">
+            <span class="pad-state" id="padState" role="status">
+              <span class="pad-dot" aria-hidden="true"></span>
+              <span id="padStateText">键盘 / 触屏</span>
+            </span>
+            <button class="sound-button" id="soundButton" type="button" aria-pressed="true">
+              声音：开
+            </button>
+            <button class="fullscreen-button" id="fullscreenButton" type="button">
+              全屏
+            </button>
+          </div>
+        </header>
+
+        <section class="maze-stage" aria-label="苔藓小迷宫游戏区域">
+          <canvas
+            id="gameCanvas"
+            tabindex="0"
+            role="application"
+            aria-label="苔藓迷宫。推动左摇杆或方向键移动小灯芽，收集三颗萤光种子，再去开花的小门。"
+          >
+            你的浏览器需要支持 HTML Canvas 才能运行这个游戏。
+          </canvas>
+
+          <div class="maze-hud" aria-label="游戏状态">
+            <div class="hud-card score-card">
+              <span class="hud-label">光点</span>
+              <strong class="score-number" id="scoreValue">0</strong>
+              <span class="stage-line">第 <b id="stageValue">1</b> 层</span>
+            </div>
+            <div class="goal-card" id="goalCard">
+              <div>
+                <span class="hud-label" id="goalLabel">萤光种子</span>
+                <strong id="seedValue">0 / 3</strong>
+              </div>
+              <span class="seed-dots" id="seedDots" aria-hidden="true">
+                <i></i><i></i><i></i>
+              </span>
+            </div>
+            <div class="maze-type-card" id="mazeTypeCard" data-type="grid">
+              <span class="maze-type-mark" aria-hidden="true">
+                <i></i>
+              </span>
+              <span>
+                <small>迷宫类型</small>
+                <strong id="mazeTypeText">方格宫格</strong>
+              </span>
+            </div>
+          </div>
+
+          <button class="pause-button" id="pauseButton" type="button" aria-label="暂停游戏">
+            <span aria-hidden="true">Ⅱ</span>
+          </button>
+
+          <div class="maze-toast" id="toast" aria-live="polite"></div>
+
+          <div class="maze-overlay start-overlay" id="startOverlay">
+            <div class="overlay-card">
+              <div class="start-emblem" aria-hidden="true">
+                <span class="emblem-leaf leaf-left"></span>
+                <span class="emblem-leaf leaf-right"></span>
+                <span class="emblem-face"></span>
+                <i class="emblem-star star-one"></i>
+                <i class="emblem-star star-two"></i>
+                <i class="emblem-star star-three"></i>
+              </div>
+              <p class="eyebrow">每一层都是一座新花园</p>
+              <h1 id="modeTitle">带小灯芽<br />找到三颗星</h1>
+              <p class="intro" id="modeIntro">
+                每层迷宫生成后就不会突然变路。先收齐三颗萤光种子，再走向开花的小门。
+                小影团会先打盹一会儿，醒来后再沿着小路慢慢追来。
+              </p>
+              <div class="mode-picker" role="radiogroup" aria-label="选择游戏模式">
+                <button
+                  class="mode-option is-selected"
+                  type="button"
+                  data-mode="pursuit"
+                  role="radio"
+                  aria-checked="true"
+                >
+                  <span class="mode-icon pursuit-icon" aria-hidden="true"><i></i></span>
+                  <span>
+                    <strong>收星模式</strong>
+                    <small>三颗种子 · 影团追踪</small>
+                  </span>
+                </button>
+                <button
+                  class="mode-option"
+                  type="button"
+                  data-mode="maze"
+                  role="radio"
+                  aria-checked="false"
+                >
+                  <span class="mode-icon maze-icon" aria-hidden="true"><i></i></span>
+                  <span>
+                    <strong>纯走迷宫</strong>
+                    <small>唯一路线 · 没有影团</small>
+                  </span>
+                </button>
+              </div>
+              <div class="control-row" aria-label="操作说明">
+                <span><b>左摇杆</b> 移动</span>
+                <span><b>A / 空格</b> 开始</span>
+                <span><b>Menu / P</b> 暂停</span>
+              </div>
+              <button class="primary-button" id="startButton" type="button">
+                <span id="startButtonLabel">走进迷宫</span>
+                <small>A / 空格</small>
+              </button>
+              <p class="best-line">最高光点 <strong id="startBest">0</strong></p>
+            </div>
+          </div>
+
+          <div class="maze-overlay compact-overlay" id="pauseOverlay" hidden>
+            <div class="overlay-card compact-card">
+              <p class="eyebrow">苔藓休息一下</p>
+              <h2>迷宫睡着了</h2>
+              <p class="intro">小灯芽会留在原来的格子里，影团也不会移动。</p>
+              <button class="primary-button" id="resumeButton" type="button">
+                <span>继续走</span>
+                <small>A / 空格</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="maze-overlay compact-overlay" id="gameOverOverlay" hidden>
+            <div class="overlay-card compact-card game-over-card">
+              <div class="caught-mark" aria-hidden="true">
+                <span></span><i></i>
+              </div>
+              <p class="eyebrow">影子轻轻抱住了灯芽</p>
+              <h2>被小影团追上了</h2>
+              <p class="result-summary">
+                这一轮收集了 <strong id="finalSeeds">0</strong> 颗种子，走到第
+                <strong id="finalStage">1</strong> 层。
+              </p>
+              <div class="final-score">
+                <span>光点</span>
+                <strong id="finalScore">0</strong>
+              </div>
+              <p class="best-line">最高光点 <strong id="bestScore">0</strong></p>
+              <button class="primary-button" id="restartButton" type="button">
+                <span>重新出发</span>
+                <small>A / 空格</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="touch-controls" id="touchControls" aria-hidden="true">
+            <div class="joystick" id="joystick">
+              <span class="joystick-knob" id="joystickKnob"></span>
+            </div>
+          </div>
+        </section>
+
+        <footer class="maze-controls">
+          <span><b>目标</b> <span id="goalHelp">收齐三颗种子，再开花</span></span>
+          <span><b>类型</b> 宫格 / 岔路 / 回廊</span>
+          <span><b>影团</b> <span id="dangerHelp">会先打盹，再沿路追来</span></span>
+          <span><b>右摇杆</b> 移动视角</span>
+          <span><b>RB</b> 全局视角</span>
+          <span><b>LB</b> 还原默认视角</span>
+          <span><b>RT / LT</b> 远 / 近镜头</span>
+          <span><b>全屏</b> 开始后自动进入</span>
+          <span><b>暂停</b> Menu / Esc / P</span>
+        </footer>
+        <p class="sr-only" id="screenReaderStatus" aria-live="polite"></p>
+      </main>
+    </div>
+  </body>
+</html>
+
+
+
+
